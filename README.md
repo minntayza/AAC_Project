@@ -1,4 +1,4 @@
-# ပြောစမ်းပါ — Burmese AAC Communication App 🇲🇲
+# ပြောပါ — Burmese AAC Communication App 🇲🇲
 
 An **Augmentative and Alternative Communication (AAC)** web app for **Burmese-speaking autistic children**. Users build sentences by tapping emoji + text cards (Subject → Verb → Object), which are spoken aloud using Burmese text-to-speech.
 
