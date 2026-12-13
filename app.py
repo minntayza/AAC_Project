@@ -2,12 +2,14 @@
 Provides REST API endpoints for TTS, AI processing, favorites, sentences, and routines.
 """
 import os
-from flask import Flask, request, jsonify, Response, session
+from flask import Flask, request, jsonify, Response, session, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
 
-load_dotenv()
+# Use absolute path so debug reloader and CWD changes never break env loading
+_env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+load_dotenv(_env_path)
 
 from db import (
     authenticate_user, create_user, change_password,
@@ -22,11 +24,17 @@ from ai_module import process_image_for_aac, suggest_sentences, summarize_conver
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
 
-# ── CORS: allow React dev server (Vite :5173) and production origin ──
-CORS(app, supports_credentials=True, origins=[
+# ── CORS: allow React dev server (Vite :5173/:5174) and optional production origin ──
+_cors_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-])
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+]
+if os.environ.get("FRONTEND_URL"):
+    _cors_origins.append(os.environ["FRONTEND_URL"].rstrip("/"))
+
+CORS(app, supports_credentials=True, origins=_cors_origins)
 
 # ── Required env var validation ──
 _REQUIRED_ENV_VARS = [
@@ -391,7 +399,7 @@ def delete_routine_api(routine_id):
 # ──────────────────────────────────────────────
 # Serve Built Frontend (SPA Fallback)
 # ──────────────────────────────────────────────
-FRONTEND_DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")
+FRONTEND_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "dist")
 
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")

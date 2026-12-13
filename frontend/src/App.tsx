@@ -83,7 +83,7 @@ export function App() {
         {card.imageUrl ? (
           <img src={card.imageUrl} alt="" className="card-image" />
         ) : (
-          <div className="card-emoji">{''}</div>
+          <div className="card-emoji">{card.emoji || ''}</div>
         )}
         <div className="card-text">{card.burmese}</div>
         {isMomVoiceCard && (
@@ -210,7 +210,7 @@ export function App() {
   ]);
 
   const activeFoodDrinks = dedupeCards([
-    ...apiIcons.filter(icon => icon.category_id === 'food' || icon.category_id === 'drinks').map(mapIconToAAC),
+    ...apiByRole('object'),
     ...customCards.filter(c => (c.category === 'food' || c.category === 'drinks' || c.category === 'object') && c.card_type !== 'story_1min').map(mapCustomToAAC)
   ]);
 
@@ -685,7 +685,7 @@ export function App() {
                   {(card as any).imageUrl ? (
                     <img src={(card as any).imageUrl} alt="" className="chip-image" />
                   ) : (
-                    <span className="chip-emoji"></span>
+                    <span className="chip-emoji">{card.emoji || ''}</span>
                   )}
                   <span>{card.burmese}</span>
                 </div>
@@ -738,7 +738,7 @@ export function App() {
                   {card.imageUrl ? (
                     <img src={card.imageUrl} alt="" className="complete-card-img" />
                   ) : (
-                    <div className="complete-card-emoji">{''}</div>
+                    <div className="complete-card-emoji">{card.emoji || ''}</div>
                   )}
                 </div>
               ))}

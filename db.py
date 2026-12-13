@@ -9,6 +9,15 @@ import sys
 import uuid
 from datetime import datetime
 
+# Attempt to load .env in case Flask's load_dotenv didn't run (e.g. reloader race)
+_env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+if os.path.isfile(_env_path):
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(_env_path)
+    except ImportError:
+        pass
+
 # Ensure PyPI `supabase` package is imported, not the local ./supabase folder
 _cwd = os.path.abspath(os.path.dirname(__file__))
 _path = [p for p in sys.path if os.path.abspath(p or ".") != _cwd]
@@ -27,6 +36,16 @@ _supabase: Client | None = None
 logger = logging.getLogger(__name__)
 
 LOCAL_DB_FILE = os.path.join(os.path.dirname(__file__), "local_db.json")
+
+
+def _is_valid_uuid(value: str | None) -> bool:
+    if not value or not isinstance(value, str):
+        return False
+    try:
+        uuid.UUID(value)
+        return True
+    except ValueError:
+        return False
 
 
 def get_db() -> Client | None:
@@ -78,7 +97,6 @@ def authenticate_user(username: str, password: str) -> dict | None:
                 user = result.data[0]
                 if check_password_hash(user["password_hash"], password):
                     return user
-            return None
         except Exception as e:
             logger.warning("Supabase authenticate_user failed, falling back to local DB: %s", e)
 
@@ -117,17 +135,17 @@ def create_user(
                 "password_hash": password_hash,
                 "role": role,
             }
-            if child_nickname:
-                insert_data["child_nickname"] = child_nickname
-            if child_gender:
-                insert_data["child_gender"] = child_gender
-            if child_birth_year:
-                insert_data["child_birth_year"] = child_birth_year
-
             result = db.table("users").insert(insert_data).execute()
             if result.data:
-                return result.data[0]
+                created = dict(result.data[0])
+                created.setdefault("child_nickname", child_nickname)
+                created.setdefault("child_gender", child_gender)
+                created.setdefault("child_birth_year", child_birth_year)
+                return created
         except Exception as e:
+            err_msg = str(e)
+            if "duplicate key" in err_msg.lower() or "unique" in err_msg.lower():
+                raise ValueError("Username already taken") from e
             logger.warning("Supabase create_user failed, saving locally: %s", e)
 
     # Local DB fallback
@@ -142,10 +160,11 @@ def create_user(
 
 def change_password(user_id: str, new_password_hash: str) -> bool:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(user_id):
         try:
-            db.table("users").update({"password_hash": new_password_hash}).eq("id", user_id).execute()
-            return True
+            res = db.table("users").update({"password_hash": new_password_hash}).eq("id", user_id).execute()
+            if res.data:
+                return True
         except Exception as e:
             logger.warning("Supabase change_password failed, updating local DB: %s", e)
 
@@ -158,7 +177,32 @@ def change_password(user_id: str, new_password_hash: str) -> bool:
     return False
 
 
-# ── Custom Card Studio ──
+_FRONTEND_TO_DB_CATEGORY = {
+    "subject": "people",
+    "verb": "verbs",
+    "object": "food",
+    "location": "places",
+    "feeling": "feelings",
+    "body_part": "body",
+    "shortcut": "shortcuts",
+    "action": "actions",
+    "emergency": "shortcuts",
+}
+
+_DB_TO_FRONTEND_CATEGORY = {
+    "people": "subject",
+    "verbs": "verb",
+    "actions": "verb",
+    "choices": "verb",
+    "food": "object",
+    "drinks": "object",
+    "places": "location",
+    "feelings": "feeling",
+    "body": "body_part",
+    "shortcuts": "shortcut",
+}
+
+
 # ── Custom Card Studio ──
 def save_custom_card(card_data: dict, user_id: str | None = None) -> dict:
     card_id = card_data.get("id") or f"custom_{uuid.uuid4().hex[:8]}"
@@ -175,31 +219,59 @@ def save_custom_card(card_data: dict, user_id: str | None = None) -> dict:
         "card_type": card_data.get("card_type", "custom"), # 'ai_speech', 'custom_voice', 'story_1min'
         "created_at": datetime.now().isoformat()
     }
+    local_data = _load_local_db()
+    local_data.setdefault("custom_cards", []).append(record)
+    _save_local_db(local_data)
+
+    # Best-effort sync of non-audio cards to Supabase icons table
     db = get_db()
-    if db is not None:
+    if db is not None and record["card_type"] != "story_1min" and not record["audio_url"]:
+        db_cat = _FRONTEND_TO_DB_CATEGORY.get(record["category"], record["category"])
         try:
             db.table("icons").insert({
                 "id": record["id"],
-                "category_id": record["category"],
+                "category_id": db_cat,
                 "label_en": record["englishMeaning"],
                 "label_my": record["burmese"],
                 "image_url": record["image_url"] or record["emoji"]
             }).execute()
         except Exception as e:
-            logger.warning("Supabase save_custom_card failed, using local DB: %s", e)
+            logger.warning("Supabase save_custom_card sync skipped: %s", e)
 
-    local_data = _load_local_db()
-    local_data.setdefault("custom_cards", []).append(record)
-    _save_local_db(local_data)
     return record
 
 
 def get_custom_cards(user_id: str | None = None) -> list[dict]:
     local_data = _load_local_db()
-    all_cards = local_data.get("custom_cards", [])
+    all_cards = list(local_data.get("custom_cards", []))
     if user_id:
-        return [c for c in all_cards if c.get("user_id") == user_id or not c.get("user_id")]
-    return all_cards
+        cards = [c for c in all_cards if c.get("user_id") == user_id or not c.get("user_id")]
+    else:
+        cards = all_cards
+
+    known_ids = {c.get("id") for c in all_cards if c.get("id")}
+    db = get_db()
+    if db is not None:
+        try:
+            res = db.table("icons").select("*").like("id", "custom_%").execute()
+            for icon in (res.data or []):
+                if icon.get("id") in known_ids:
+                    continue
+                img = (icon.get("image_url") or "").strip()
+                is_url = img.startswith("http") or img.startswith("data:")
+                cards.append({
+                    "id": icon.get("id"),
+                    "category": _DB_TO_FRONTEND_CATEGORY.get(icon.get("category_id", ""), icon.get("category_id", "object")),
+                    "burmese": (icon.get("label_my") or "").strip(),
+                    "englishMeaning": (icon.get("label_en") or "").strip(),
+                    "emoji": "" if is_url else img,
+                    "image_url": img if is_url else "",
+                    "card_type": "ai_speech",
+                })
+        except Exception as e:
+            logger.warning("Supabase get_custom_cards failed: %s", e)
+
+    return cards
 
 
 def delete_custom_card(card_id: str, user_id: str | None = None) -> bool:
@@ -212,7 +284,7 @@ def delete_custom_card(card_id: str, user_id: str | None = None) -> bool:
 
     local_data = _load_local_db()
     local_data["custom_cards"] = [
-        c for c in local_data.get("custom_cards", []) 
+        c for c in local_data.get("custom_cards", [])
         if not (c.get("id") == card_id and (user_id is None or c.get("user_id") == user_id or not c.get("user_id")))
     ]
     _save_local_db(local_data)
@@ -223,8 +295,10 @@ def update_custom_card(card_id: str, card_data: dict, user_id: str | None = None
     db = get_db()
     if db is not None:
         try:
+            cat = card_data.get("category", "")
+            db_cat = _FRONTEND_TO_DB_CATEGORY.get(cat, cat)
             db.table("icons").update({
-                "category_id": card_data.get("category"),
+                "category_id": db_cat,
                 "label_en": card_data.get("englishMeaning"),
                 "label_my": card_data.get("burmese"),
                 "image_url": card_data.get("image_url") or card_data.get("emoji")
@@ -248,96 +322,6 @@ def update_custom_card(card_id: str, card_data: dict, user_id: str | None = None
             _save_local_db(local_data)
             return c
     return None
-
-
-def get_sentence_analytics(user_id: str | None = None) -> dict:
-    from collections import Counter
-    db = get_db()
-    sentences = []
-    if db is not None:
-        try:
-            query = db.table("sentences").select("*")
-            if user_id:
-                query = query.eq("user_id", user_id)
-            res = query.order("created_at", desc=True).execute()
-            if res.data:
-                sentences = res.data
-        except Exception as e:
-            logger.warning("Supabase get_sentence_analytics failed, falling back to local DB: %s", e)
-
-    if not sentences:
-        local_data = _load_local_db()
-        sentences = local_data.get("sentences", [])
-        if user_id:
-            sentences = [s for s in sentences if s.get("user_id") == user_id or not s.get("user_id")]
-
-    total_sentences = len(sentences)
-    daily_counter = Counter()
-    weekly_counter = Counter()
-    monthly_counter = Counter()
-    word_counter = Counter()
-    sentence_counter = Counter()
-    category_counter = Counter()
-
-    daily_reports = {}
-
-    for s in sentences:
-        text = s.get("text_my", "").strip()
-        created = s.get("created_at", "")
-        if text:
-            sentence_counter[text] += 1
-            words = [w for w in text.split() if w]
-            for w in words:
-                word_counter[w] += 1
-                if w in ["စားမယ်", "သောက်မယ်", "သွားမယ်", "ကစားမယ်", "ဆော့မယ်", "အိပ်မယ်", "ရေချိုးမယ်", "လက်ဆေးမယ်"]:
-                    category_counter["Actions & Verbs"] += 1
-                elif w in ["မေမေ", "ဖေဖေ", "သား", "သမီး", "သူ", "အမေ", "အဖေ"]:
-                    category_counter["People & Subjects"] += 1
-                elif w in ["အိမ်", "ကျောင်း", "ကစားကွင်း", "ဆေးရုံ", "ဆိုင်", "အခန်း", "အိမ်သာ"]:
-                    category_counter["Places & Locations"] += 1
-                elif w in ["ရေ", "နို့", "ခေါက်ဆွဲ", "ငှက်ပျောသီး", "ပေါင်မုန့်", "မုန့်", "ထမင်း", "ဟင်း"]:
-                    category_counter["Food & Objects"] += 1
-                else:
-                    category_counter["Other Words"] += 1
-
-        if created:
-            try:
-                dt = datetime.fromisoformat(created)
-                day_str = dt.strftime("%Y-%m-%d")
-                week_str = f"Week {dt.strftime('%U')}"
-                month_str = dt.strftime("%b")
-
-                daily_counter[day_str] += 1
-                weekly_counter[week_str] += 1
-                monthly_counter[month_str] += 1
-
-                if day_str not in daily_reports:
-                    daily_reports[day_str] = {"date": day_str, "count": 0, "sentences": []}
-                daily_reports[day_str]["count"] += 1
-                daily_reports[day_str]["sentences"].append({
-                    "text_my": text,
-                    "text_en": s.get("text_en", ""),
-                    "time": dt.strftime("%H:%M")
-                })
-            except Exception:
-                pass
-
-    top_words = [{"word": k, "count": v} for k, v in word_counter.most_common(10)]
-    top_sentences = [{"sentence": k, "count": v} for k, v in sentence_counter.most_common(10)]
-
-    daily_list = sorted(list(daily_reports.values()), key=lambda x: x["date"], reverse=True)
-
-    return {
-        "total_sentences": total_sentences,
-        "daily": dict(daily_counter),
-        "weekly": dict(weekly_counter),
-        "monthly": dict(monthly_counter),
-        "categories": dict(category_counter),
-        "top_words": top_words,
-        "top_sentences": top_sentences,
-        "daily_report": daily_list,
-        "weekly_report": []
-    }
 
 
 
@@ -431,6 +415,14 @@ LOCAL_SEED_ICONS = [
 ]
 
 
+def _clean_icon(icon: dict) -> dict:
+    cleaned = dict(icon)
+    for field in ("image_url", "label_my", "label_en"):
+        if isinstance(cleaned.get(field), str):
+            cleaned[field] = cleaned[field].strip()
+    return cleaned
+
+
 def get_categories() -> list[dict]:
     db = get_db()
     if db is not None:
@@ -439,7 +431,7 @@ def get_categories() -> list[dict]:
             if result.data:
                 return result.data
         except Exception as e:
-            logger.error("get_categories failed: %s", e)
+            logger.error("get_categories failed, using local seed: %s", e)
     return list(LOCAL_SEED_CATEGORIES)
 
 
@@ -452,9 +444,9 @@ def get_icons(category_id: str | None = None) -> list[dict]:
                 query = query.eq("category_id", category_id)
             result = query.execute()
             if result.data:
-                return result.data
+                return [_clean_icon(ic) for ic in result.data]
         except Exception as e:
-            logger.error("get_icons failed: %s", e)
+            logger.error("get_icons failed, using local seed: %s", e)
     icons = list(LOCAL_SEED_ICONS)
     if category_id:
         icons = [ic for ic in icons if ic["category_id"] == category_id]
@@ -464,10 +456,10 @@ def get_icons(category_id: str | None = None) -> list[dict]:
 # ── Favorites ──
 def get_favorites(user_id: str) -> list[dict]:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(user_id):
         try:
             result = db.table("favorites").select("*, icons(*)").eq("user_id", user_id).execute()
-            return [r["icons"] for r in result.data if r.get("icons")]
+            return [_clean_icon(r["icons"]) for r in result.data if r.get("icons")]
         except Exception as e:
             logger.error("get_favorites failed: %s", e)
     return []
@@ -475,7 +467,7 @@ def get_favorites(user_id: str) -> list[dict]:
 
 def toggle_favorite(user_id: str, icon_id: str) -> bool:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(user_id):
         try:
             existing = (db.table("favorites")
                         .select("*")
@@ -510,7 +502,7 @@ def save_sentence(user_id: str, text_my: str, text_en: str = "") -> dict:
         "created_at": datetime.now().isoformat()
     }
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(user_id):
         try:
             result = db.table("sentences").insert({
                 "user_id": user_id,
@@ -520,7 +512,7 @@ def save_sentence(user_id: str, text_my: str, text_en: str = "") -> dict:
             if result.data:
                 return result.data[0]
         except Exception as e:
-            logger.warning("Supabase save_sentence failed: %s", e)
+            logger.warning("Supabase save_sentence failed, saving to local DB: %s", e)
 
     local_data = _load_local_db()
     local_data.setdefault("sentences", []).append(record)
@@ -530,9 +522,9 @@ def save_sentence(user_id: str, text_my: str, text_en: str = "") -> dict:
 
 def get_recent_sentences(user_id: str, limit: int = 10) -> list[dict]:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(user_id):
         try:
-            result = (_require_db().table("sentences")
+            result = (db.table("sentences")
                        .select("*")
                        .eq("user_id", user_id)
                        .order("created_at", desc=True)
@@ -543,21 +535,42 @@ def get_recent_sentences(user_id: str, limit: int = 10) -> list[dict]:
         except Exception as e:
             logger.error("get_recent_sentences failed: %s", e)
 
+    local_data = _load_local_db()
+    local_sents = [s for s in local_data.get("sentences", []) if s.get("user_id") == user_id]
+    local_sents.sort(key=lambda s: s.get("created_at", ""), reverse=True)
+    return local_sents[:limit]
+
 def get_sentence_analytics(user_id: str | None = None) -> dict:
     local_data = _load_local_db()
-    sentences = local_data.get("sentences", [])
-    
+    local_sentences = local_data.get("sentences", [])
+    if user_id:
+        local_sentences = [s for s in local_sentences if s.get("user_id") == user_id or not s.get("user_id")]
+
+    db_sentences = []
     db = get_db()
     if db is not None:
         try:
             query = db.table("sentences").select("*")
-            if user_id:
+            if user_id and _is_valid_uuid(user_id):
                 query = query.eq("user_id", user_id)
-            result = query.execute()
-            if result.data:
-                sentences = result.data
+            elif user_id:
+                query = None
+            if query is not None:
+                result = query.execute()
+                if result.data:
+                    db_sentences = result.data
         except Exception as e:
-            logger.warning("Supabase get_sentence_analytics failed: %s", e)
+            logger.warning("Supabase get_sentence_analytics failed, using local DB: %s", e)
+
+    seen_ids = set()
+    sentences = []
+    for s in db_sentences + local_sentences:
+        sid = s.get("id")
+        if sid and sid in seen_ids:
+            continue
+        if sid:
+            seen_ids.add(sid)
+        sentences.append(s)
 
     now = datetime.now()
     from collections import defaultdict, Counter
@@ -676,7 +689,7 @@ def create_routine(caregiver_id: str, name: str, steps: list[dict]) -> dict:
         "created_at": datetime.now().isoformat()
     }
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(caregiver_id):
         try:
             result = db.table("routines").insert({
                 "caregiver_id": caregiver_id,
@@ -691,7 +704,7 @@ def create_routine(caregiver_id: str, name: str, steps: list[dict]) -> dict:
                     db.table("routine_steps").insert(step_records).execute()
                 return result.data[0]
         except Exception as e:
-            logger.warning("Supabase create_routine failed: %s", e)
+            logger.warning("Supabase create_routine failed, saving locally: %s", e)
 
     local_data = _load_local_db()
     local_data.setdefault("routines", []).append(routine)
@@ -701,7 +714,7 @@ def create_routine(caregiver_id: str, name: str, steps: list[dict]) -> dict:
 
 def get_routines(caregiver_id: str | None = None) -> list[dict]:
     db = get_db()
-    if db is not None:
+    if db is not None and (caregiver_id is None or _is_valid_uuid(caregiver_id)):
         try:
             query = db.table("routines").select("*")
             if caregiver_id:
@@ -710,7 +723,7 @@ def get_routines(caregiver_id: str | None = None) -> list[dict]:
             if result.data:
                 return result.data
         except Exception as e:
-            logger.error("get_routines failed: %s", e)
+            logger.error("get_routines failed, using local DB: %s", e)
 
     local_data = _load_local_db()
     if caregiver_id:
@@ -720,9 +733,9 @@ def get_routines(caregiver_id: str | None = None) -> list[dict]:
 
 def get_routine_steps(routine_id: str) -> list[dict]:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(routine_id):
         try:
-            result = (_require_db().table("routine_steps")
+            result = (db.table("routine_steps")
                        .select("*")
                        .eq("routine_id", routine_id)
                        .order("step_order")
@@ -730,7 +743,7 @@ def get_routine_steps(routine_id: str) -> list[dict]:
             if result.data:
                 return result.data
         except Exception as e:
-            logger.error("get_routine_steps failed: %s", e)
+            logger.error("get_routine_steps failed, using local DB: %s", e)
 
     local_data = _load_local_db()
     routine = next((r for r in local_data.get("routines", []) if r.get("id") == routine_id), None)
@@ -741,7 +754,7 @@ def get_routine_steps(routine_id: str) -> list[dict]:
 
 def delete_routine(routine_id: str) -> None:
     db = get_db()
-    if db is not None:
+    if db is not None and _is_valid_uuid(routine_id):
         try:
             db.table("routines").delete().eq("id", routine_id).execute()
         except Exception as e:
@@ -750,3 +763,4 @@ def delete_routine(routine_id: str) -> None:
     local_data = _load_local_db()
     local_data["routines"] = [r for r in local_data.get("routines", []) if r.get("id") != routine_id]
     _save_local_db(local_data)
+

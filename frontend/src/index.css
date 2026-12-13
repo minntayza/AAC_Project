@@ -705,7 +705,10 @@ body::before {
   font-size: 2.4rem;
   line-height: 1;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.1));
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
 }
 
 .card-image {
@@ -1917,4 +1920,4 @@ body::before {
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
-}
+}
