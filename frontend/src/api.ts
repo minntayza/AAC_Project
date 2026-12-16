@@ -63,10 +63,16 @@ export function getRecentSentences(limit = 10): Promise<RecentSentence[]> {
   return fetchJson(`/sentences/recent?limit=${limit}`);
 }
 
-export function loginUser(username: string, password: string): Promise<{ id: string; username: string; role: string }> {
+export function loginUser(username: string, password: string): Promise<{ id: string; username: string; role: string; child_nickname?: string; child_gender?: string; child_birth_year?: string }> {
   return fetchJson("/auth/login", {
     method: "POST",
     body: JSON.stringify({ username, password }),
+  });
+}
+
+export function logoutUser(): Promise<{ ok: boolean }> {
+  return fetchJson("/auth/logout", {
+    method: "POST",
   });
 }
 

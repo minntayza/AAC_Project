@@ -87,6 +87,26 @@ def _save_local_db(data: dict):
 
 
 # ── Auth ──
+def _attach_child_profile(user: dict) -> dict:
+    """Attach stored child profile metadata (nickname/gender/birth_year) when not present on Supabase row."""
+    merged = dict(user)
+    local_data = _load_local_db()
+    profiles = local_data.get("user_profiles", {})
+    profile = profiles.get(str(merged.get("id", ""))) or profiles.get((merged.get("username") or "").lower())
+    if not profile:
+        local_user = next(
+            (u for u in local_data.get("users", []) if u.get("id") == merged.get("id") or (u.get("username") or "").lower() == (merged.get("username") or "").lower()),
+            None,
+        )
+        if local_user:
+            profile = local_user
+    if profile:
+        for field in ("child_nickname", "child_gender", "child_birth_year"):
+            if not merged.get(field) and profile.get(field):
+                merged[field] = profile[field]
+    return merged
+
+
 def authenticate_user(username: str, password: str) -> dict | None:
     from werkzeug.security import check_password_hash
     db = get_db()
@@ -96,7 +116,7 @@ def authenticate_user(username: str, password: str) -> dict | None:
             if result.data:
                 user = result.data[0]
                 if check_password_hash(user["password_hash"], password):
-                    return user
+                    return _attach_child_profile(user)
         except Exception as e:
             logger.warning("Supabase authenticate_user failed, falling back to local DB: %s", e)
 
@@ -104,7 +124,7 @@ def authenticate_user(username: str, password: str) -> dict | None:
     local_data = _load_local_db()
     user = next((u for u in local_data.get("users", []) if u["username"].lower() == username.lower()), None)
     if user and check_password_hash(user["password_hash"], password):
-        return user
+        return _attach_child_profile(user)
     return None
 
 
@@ -141,6 +161,18 @@ def create_user(
                 created.setdefault("child_nickname", child_nickname)
                 created.setdefault("child_gender", child_gender)
                 created.setdefault("child_birth_year", child_birth_year)
+                # Persist child profile metadata locally so subsequent logins restore it
+                if child_nickname or child_gender or child_birth_year:
+                    local_data = _load_local_db()
+                    profiles = local_data.setdefault("user_profiles", {})
+                    profile_entry = {
+                        "child_nickname": child_nickname,
+                        "child_gender": child_gender,
+                        "child_birth_year": child_birth_year,
+                    }
+                    profiles[str(created["id"])] = profile_entry
+                    profiles[username.lower()] = profile_entry
+                    _save_local_db(local_data)
                 return created
         except Exception as e:
             err_msg = str(e)
@@ -337,22 +369,25 @@ def delete_custom_card(card_id: str, user_id: str | None = None) -> bool:
 
 
 def update_custom_card(card_id: str, card_data: dict, user_id: str | None = None) -> dict | None:
+    sb_updated = False
     db = get_db()
     if db is not None:
         try:
             cat = card_data.get("category", "")
             db_cat = _FRONTEND_TO_DB_CATEGORY.get(cat, cat)
-            db.table("icons").update({
+            res = db.table("icons").update({
                 "category_id": db_cat,
                 "label_en": card_data.get("englishMeaning"),
                 "label_my": card_data.get("burmese"),
                 "image_url": card_data.get("image_url") or card_data.get("emoji")
             }).eq("id", card_id).execute()
+            if res.data:
+                sb_updated = True
         except Exception as e:
             logger.warning("Supabase update_custom_card failed: %s", e)
 
     local_data = _load_local_db()
-    cards = local_data.get("custom_cards", [])
+    cards = local_data.setdefault("custom_cards", [])
     for c in cards:
         if c.get("id") == card_id and (user_id is None or c.get("user_id") == user_id or not c.get("user_id")):
             c.update({
@@ -366,6 +401,23 @@ def update_custom_card(card_id: str, card_data: dict, user_id: str | None = None
             })
             _save_local_db(local_data)
             return c
+
+    if sb_updated:
+        synced_card = {
+            "id": card_id,
+            "user_id": user_id,
+            "category": card_data.get("category", "object"),
+            "burmese": card_data.get("burmese", ""),
+            "englishMeaning": card_data.get("englishMeaning", ""),
+            "emoji": card_data.get("emoji", "⭐"),
+            "image_url": card_data.get("image_url", ""),
+            "audio_url": card_data.get("audio_url", ""),
+            "card_type": card_data.get("card_type", "ai_speech"),
+        }
+        cards.append(synced_card)
+        _save_local_db(local_data)
+        return synced_card
+
     return None
 
 
@@ -589,7 +641,10 @@ def get_sentence_analytics(user_id: str | None = None) -> dict:
     local_data = _load_local_db()
     local_sentences = local_data.get("sentences", [])
     if user_id:
-        local_sentences = [s for s in local_sentences if s.get("user_id") == user_id or not s.get("user_id")]
+        local_sentences = [
+            s for s in local_sentences
+            if s.get("user_id") in (user_id, "guest_child", None, "")
+        ]
 
     db_sentences = []
     db = get_db()
@@ -808,4 +863,57 @@ def delete_routine(routine_id: str) -> None:
     local_data = _load_local_db()
     local_data["routines"] = [r for r in local_data.get("routines", []) if r.get("id") != routine_id]
     _save_local_db(local_data)
+
+
+# ── Emotions (AuraAACSensor) ──
+def log_emotion(emotion: str, user_id: str = "guest_child") -> dict:
+    entry = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "emotion": emotion,
+        "timestamp": datetime.now().isoformat(),
+    }
+    local_data = _load_local_db()
+    emotions = local_data.setdefault("emotions", [])
+    emotions.append(entry)
+    # Keep bounded to the most recent 500 readings
+    if len(emotions) > 500:
+        local_data["emotions"] = emotions[-500:]
+    _save_local_db(local_data)
+    return entry
+
+
+def get_emotion_history(user_id: str | None = None, limit: int = 100) -> list[dict]:
+    local_data = _load_local_db()
+    emotions = list(local_data.get("emotions", []))
+    if user_id:
+        emotions = [e for e in emotions if e.get("user_id") in (user_id, "guest_child", None, "")]
+    emotions.sort(key=lambda e: e.get("timestamp", ""), reverse=True)
+    return emotions[:limit]
+
+
+def get_emotion_stats(user_id: str | None = None) -> dict:
+    from collections import defaultdict
+    entries = get_emotion_history(user_id=user_id, limit=500)
+    counts: dict[str, int] = defaultdict(int)
+    daily: dict[str, int] = defaultdict(int)
+    hourly: dict[str, int] = defaultdict(int)
+
+    for e in entries:
+        emo = (e.get("emotion") or "neutral").lower()
+        counts[emo] += 1
+        ts = e.get("timestamp") or ""
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            daily[dt.strftime("%Y-%m-%d")] += 1
+            hourly[dt.strftime("%H:00")] += 1
+        except Exception:
+            pass
+
+    return {
+        "total": len(entries),
+        "counts": dict(counts),
+        "daily": dict(sorted(daily.items())),
+        "hourly": dict(sorted(hourly.items())),
+    }
 

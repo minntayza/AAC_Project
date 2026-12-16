@@ -606,20 +606,20 @@ body::before {
 }
 
 .portal-modal {
-  background-color: rgba(255, 253, 245, 0.98);
+  background-color: #FFFDF5;
   border-radius: 24px;
   padding: 28px 24px;
   max-width: 440px;
   width: 100%;
   max-height: 90dvh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   position: relative;
-  border: 2px solid rgba(102, 126, 234, 0.12);
+  border: 2px solid rgba(102, 126, 234, 0.15);
 }
 
 .auth-modal-card {

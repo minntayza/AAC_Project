@@ -18,6 +18,7 @@ from db import (
     save_sentence, get_recent_sentences, get_sentence_analytics,
     create_routine, get_routines, get_routine_steps, delete_routine,
     save_custom_card, get_custom_cards, delete_custom_card, update_custom_card,
+    log_emotion, get_emotion_history, get_emotion_stats,
 )
 from ai_module import process_image_for_aac, suggest_sentences, summarize_conversation, text_to_speech
 
@@ -70,7 +71,14 @@ def login():
         if user:
             session["user_id"] = user["id"]
             session["role"] = user["role"]
-            return jsonify({"id": user["id"], "username": user["username"], "role": user["role"]})
+            return jsonify({
+                "id": user["id"],
+                "username": user["username"],
+                "role": user["role"],
+                "child_nickname": user.get("child_nickname", ""),
+                "child_gender": user.get("child_gender", ""),
+                "child_birth_year": user.get("child_birth_year", ""),
+            })
         return jsonify({"error": "Invalid credentials"}), 401
     except Exception as e:
         return jsonify({"error": "Login failed", "detail": str(e)}), 500
@@ -345,19 +353,38 @@ def sentence_analytics():
 
 
 # ──────────────────────────────────────────────
-# Emotions (stub — AuraAACSensor calls these)
+# Emotions (AuraAACSensor)
 # ──────────────────────────────────────────────
 @app.route("/api/emotions/log", methods=["POST"])
 def emotion_log():
-    return jsonify({"ok": True})
+    try:
+        data = request.get_json() or {}
+        emotion = (data.get("emotion") or "").strip().lower()
+        if not emotion:
+            return jsonify({"error": "emotion is required"}), 400
+        user_id = session.get("user_id") or data.get("user_id") or "guest_child"
+        log_emotion(emotion, user_id=user_id)
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"error": "Failed to log emotion", "detail": str(e)}), 500
+
 
 @app.route("/api/emotions/history")
 def emotion_history():
-    return jsonify([])
+    try:
+        user_id = session.get("user_id") or request.args.get("user_id")
+        return jsonify(get_emotion_history(user_id=user_id))
+    except Exception as e:
+        return jsonify({"error": "Failed to load emotion history", "detail": str(e)}), 500
+
 
 @app.route("/api/emotions/stats")
 def emotion_stats():
-    return jsonify({"total": 0, "counts": {}, "daily": {}, "hourly": {}})
+    try:
+        user_id = session.get("user_id") or request.args.get("user_id")
+        return jsonify(get_emotion_stats(user_id=user_id))
+    except Exception as e:
+        return jsonify({"error": "Failed to load emotion stats", "detail": str(e)}), 500
 
 
 # ──────────────────────────────────────────────

@@ -20,9 +20,11 @@ import {
   ShieldCheck,
   Trash2,
   Edit3,
-  BarChart3
+  BarChart3,
+  Play
 } from 'lucide-react';
 import { changePassword, saveCustomCard, getCustomCards, deleteCustomCard, updateCustomCard, getIcons, type CustomCardData, type IconData } from '../api';
+import { playTTS, stopTTS } from '../ttsCache';
 import { AnalyticsBoard } from './AnalyticsBoard';
 
 interface ParentPortalProps {
@@ -59,21 +61,54 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
   // Voice Recording State
   const [isRecording, setIsRecording] = useState(false);
   const [recordedAudioBlob, setRecordedAudioBlob] = useState<Blob | null>(null);
+  const [recordedPreviewUrl, setRecordedPreviewUrl] = useState<string>('');
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<any>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Story Studio (Option 3: 1-Minute Story Recording)
   const [storyTitle, setStoryTitle] = useState('');
   const [storyAudioBlob, setStoryAudioBlob] = useState<Blob | null>(null);
+  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string>('');
   const [storyRecording, setStoryRecording] = useState(false);
   const [storySeconds, setStorySeconds] = useState(0);
+  const [playingStoryId, setPlayingStoryId] = useState<string | null>(null);
   const storyRecorderRef = useRef<MediaRecorder | null>(null);
   const storyChunksRef = useRef<Blob[]>([]);
-  const storyTimerRef = useRef<any>(null);
+  const storyTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [cardSuccessMsg, setCardSuccessMsg] = useState('');
+
+  // Memoize and cleanly revoke Blob object URLs (prevents audio reset on keystroke & memory leaks)
+  useEffect(() => {
+    if (!recordedAudioBlob) {
+      setRecordedPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(recordedAudioBlob);
+    setRecordedPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [recordedAudioBlob]);
+
+  useEffect(() => {
+    if (!storyAudioBlob) {
+      setStoryPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(storyAudioBlob);
+    setStoryPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [storyAudioBlob]);
+
+  // Clean up timers and audio on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (storyTimerRef.current) clearInterval(storyTimerRef.current);
+      stopTTS();
+    };
+  }, []);
 
   // Fetch custom cards & Admin DB photo icons on mount
   useEffect(() => {
@@ -128,10 +163,13 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
   };
 
   const stopRecordingVoice = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
       mediaRecorderRef.current.stop();
-      setIsRecording(false);
+    }
+    setIsRecording(false);
+    if (timerRef.current) {
       clearInterval(timerRef.current);
+      timerRef.current = null;
     }
   };
 
@@ -158,25 +196,32 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
       setStorySeconds(0);
       storyTimerRef.current = setInterval(() => {
         setStorySeconds(prev => {
-          if (prev >= 60) {
+          if (prev >= 59) {
             stopStoryRecording();
             return 60;
           }
           return prev + 1;
         });
       }, 1000);
-    } catch (err) {
+    } catch {
       alert('မိုက်ခရိုဖုန်း အသုံးပြုခွင့် မရရှိပါ (Microphone access denied)');
     }
   };
 
   const stopStoryRecording = () => {
-    if (storyRecorderRef.current && storyRecording) {
+    if (storyRecorderRef.current && storyRecorderRef.current.state === 'recording') {
       storyRecorderRef.current.stop();
-      setStoryRecording(false);
+    }
+    setStoryRecording(false);
+    if (storyTimerRef.current) {
       clearInterval(storyTimerRef.current);
+      storyTimerRef.current = null;
     }
   };
+
+  const nonStoryCustomCards = customCards.filter(c => c.card_type !== 'story_1min');
+  const storyCards = customCards.filter(c => c.card_type === 'story_1min');
+  const defaultIcons = apiIcons.filter(icon => !icon.id.startsWith('custom_'));
 
   // Delete Card Handler
   const handleDeleteCard = async (cardId?: string) => {
@@ -457,7 +502,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
             <h1 className="portal-page-title">
               {activeTab === 'library' && 'ကတ် စာကြည့်တိုက်'}
               {activeTab === 'add_card' && 'ကတ်အသစ် ဖန်တီးရန်'}
-              {activeTab === 'story_studio' && 'မေမေ့ ၁ မိနစ် ပုံပြင် အသံလွှင့်ခန်း'}
+              {activeTab === 'story_studio' && 'မေမေ့ ၁ မိနစ် ပုံပြင်ခန်း'}
               {activeTab === 'analytics' && 'ကလေး၏ စကားပြော အချက်အလက်'}
               {activeTab === 'settings' && 'ဆက်တင်များနှင့် ပရိုဖိုင်'}
             </h1>
@@ -479,7 +524,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
           <div>
             <div className="portal-library-header">
               <p style={{ fontSize: '0.88rem', color: '#667eea' }}>
-                စုစုပေါင်း ကတ်များ: <b>{apiIcons.length + customCards.length}</b> (မူလ: {apiIcons.length}, မိဘဖန်တီး: {customCards.length})
+                စုစုပေါင်း ကတ်များ: <b>{defaultIcons.length + nonStoryCustomCards.length}</b> (မူလ: {defaultIcons.length}, မိဘဖန်တီး: {nonStoryCustomCards.length})
               </p>
               <button onClick={() => setActiveTab('add_card')} style={{ padding: '9px 14px', borderRadius: '12px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: '#FFF', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(102, 126, 234, 0.25)', whiteSpace: 'nowrap' }}>
                 <PlusCircle size={16} /> ကတ်အသစ် ထည့်မည်
@@ -487,13 +532,13 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
             </div>
 
             {/* Custom Created Cards with Edit & Delete */}
-            {customCards.filter(c => c.card_type !== 'story_1min').length > 0 && (
+            {nonStoryCustomCards.length > 0 && (
               <div style={{ marginBottom: '28px' }}>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#000000', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sparkles size={18} color="#667eea" /> မိဘများ ဖန်တီးထားသော ကတ်များ
                 </h3>
                 <div className="portal-card-grid">
-                  {customCards.filter(c => c.card_type !== 'story_1min').map((c, i) => (
+                  {nonStoryCustomCards.map((c, i) => (
                     <div key={c.id} className="portal-grid-card" style={{ animationDelay: `${i * 0.05}s` }}>
 
                       {/* Action buttons (Edit & Delete) */}
@@ -543,7 +588,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
               မူလ ဓာတ်ပုံ ကတ်များ (Default Photo Cards)
             </h3>
             <div className="portal-card-grid">
-              {apiIcons.map((icon, i) => (
+              {defaultIcons.map((icon, i) => (
                 <div key={icon.id} className="portal-grid-card" style={{ animationDelay: `${i * 0.04}s` }}>
                   {icon.image_url?.startsWith('http') ? (
                     <img src={icon.image_url} alt={icon.label_my} style={{ width: '56px', height: '56px', objectFit: 'contain', borderRadius: '12px' }} />
@@ -565,14 +610,14 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
         {editingCard && (
           <div className="modal-overlay" style={{ zIndex: 1200 }}>
             <div className="portal-modal" style={{ maxWidth: '480px', width: '92%', borderRadius: '20px', padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#000000', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px', width: '100%' }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#000000', display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'left' }}>
                   <Edit3 size={20} color="#667eea" /> ကတ် ပြင်ဆင်ရန် (Edit Card)
                 </h3>
-                <button onClick={() => setEditingCard(null)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={18} /></button>
+                <button onClick={() => setEditingCard(null)} style={{ border: 'none', background: '#F3F4F6', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer', color: '#6B7280' }} aria-label="Close"><X size={18} /></button>
               </div>
 
-              <form onSubmit={handleUpdateCardSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form onSubmit={handleUpdateCardSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', textAlign: 'left' }}>
                 <div>
                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#6B7280', display: 'block', marginBottom: '4px' }}>
                     မြန်မာ စာသား (Burmese Text)
@@ -661,12 +706,13 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                   style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(102, 126, 234, 0.15)', fontSize: '0.9rem', background: '#F9FAFB', color: '#000000', fontWeight: 700 }}
                 >
                   <option value="subject">လူများ / အကောင်များ (Subject / People)</option>
-                  <option value="verb">လုပ်ဆောင်ချက် / ကြိယာ (Action / Verb)</option>
                   <option value="object">အစားအစာ / မုန့် (Food & Snacks)</option>
                   <option value="drinks">သောက်စရာများ (Drinks)</option>
-                  <option value="location">နေရာများ (Places / Locations)</option>
                   <option value="feeling">ခံစားချက်များ (Feelings)</option>
-                  <option value="body_part">ခန္ဓာကိုယ် (Body Parts)</option>
+                  <option value="action">လှုပ်ရှားမှုများ (Activities)</option>
+                  <option value="location">နေရာများ (Places / Locations)</option>
+                  <option value="verb">ကြိယာများ (Verbs)</option>
+                  <option value="shortcut">အတိုကောက် / ခဏခဏပြောတာ (Shortcuts)</option>
                 </select>
               </div>
 
@@ -792,9 +838,9 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                       </button>
                     )}
 
-                    {recordedAudioBlob && (
+                    {recordedPreviewUrl && (
                       <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                        <audio src={URL.createObjectURL(recordedAudioBlob)} controls style={{ height: '36px', maxWidth: '100%' }} />
+                        <audio src={recordedPreviewUrl} controls style={{ height: '36px', maxWidth: '100%' }} />
                         <span style={{ fontSize: '0.8rem', color: '#10B981', fontWeight: 700 }}>✓ Voice Recorded</span>
                       </div>
                     )}
@@ -862,9 +908,9 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                   </div>
                 )}
 
-                {storyAudioBlob && (
+                {storyPreviewUrl && (
                   <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-                    <audio src={URL.createObjectURL(storyAudioBlob)} controls style={{ width: '100%', maxWidth: '360px' }} />
+                    <audio src={storyPreviewUrl} controls style={{ width: '100%', maxWidth: '360px' }} />
                     <span style={{ fontSize: '0.85rem', color: '#10B981', fontWeight: 700 }}>✓ ပုံပြင်အသံ သွင်းယူပြီးပါပြီ ({storySeconds} စက္ကန့်)</span>
                   </div>
                 )}
@@ -877,6 +923,75 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                 မေမေ့ပုံပြင်ကတ် သိမ်းဆည်းမည် (Save Story Card)
               </button>
             </form>
+
+            {/* Saved Stories List */}
+            {storyCards.length > 0 && (
+              <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(102, 126, 234, 0.15)' }}>
+                <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#1F2937', marginBottom: '12px' }}>
+                  သိမ်းဆည်းထားသော ပုံပြင်များ ({storyCards.length})
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {storyCards.map((story) => {
+                    const isBuiltIn = Boolean(story.id?.startsWith('story_'));
+                    const isPlaying = playingStoryId === story.id;
+                    return (
+                      <div
+                        key={story.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          padding: '12px 14px',
+                          borderRadius: '14px',
+                          background: isPlaying ? '#F5F3FF' : '#FFFFFF',
+                          border: isPlaying ? '2px solid #667eea' : '1px solid rgba(102, 126, 234, 0.15)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                          <span style={{ fontSize: '1.5rem', flexShrink: 0 }}>{story.emoji || '📖'}</span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1F2937', wordBreak: 'break-word' }}>{story.burmese}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#667eea' }}>{story.englishMeaning}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isPlaying) {
+                                stopTTS();
+                                setPlayingStoryId(null);
+                                return;
+                              }
+                              const id = story.id || null;
+                              setPlayingStoryId(id);
+                              playTTS(story.burmese, story.audio_url, () => {
+                                setPlayingStoryId((curr) => (curr === id ? null : curr));
+                              });
+                            }}
+                            title={isPlaying ? 'Stop' : 'Play'}
+                            style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', background: 'rgba(102, 126, 234, 0.12)', color: '#667eea', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                          >
+                            {isPlaying ? <Square size={15} fill="#667eea" /> : <Play size={16} fill="#667eea" />}
+                          </button>
+                          {!isBuiltIn && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCard(story.id)}
+                              title="Delete Story"
+                              style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', background: '#FEF2F2', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

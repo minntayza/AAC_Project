@@ -3,7 +3,7 @@ import { Volume2, Trash2, ArrowLeft, RotateCcw, Lock, X, Play, Square, BookOpen,
 import AuraAACSensor from './components/AuraAACSensor';
 import { CATEGORY_ROLE } from './data';
 import type { AACCard } from './data';
-import { saveSentence, getCustomCards, getCategories, getIcons, logEmotion, type CustomCardData, type IconData } from './api';
+import { saveSentence, getCustomCards, getCategories, getIcons, logEmotion, logoutUser, type CustomCardData, type IconData } from './api';
 import { playTTS, stopTTS, prefetchTTSList, cleanTextForSpeech } from './ttsCache';
 import { AuthModal } from './components/AuthModal';
 import { ParentPortal } from './components/ParentPortal';
@@ -290,6 +290,7 @@ export function App() {
   };
 
   const handleLogout = () => {
+    logoutUser().catch(() => {});
     setCurrentUser(null);
     try {
       localStorage.removeItem('aac_caregiver_user');
