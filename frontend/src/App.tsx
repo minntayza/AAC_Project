@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Volume2, Trash2, ArrowLeft, RotateCcw, Lock, X, Play, BookOpen, Menu, Gamepad2, Settings, Zap, ShoppingBag, MapPin } from 'lucide-react';
+import { Volume2, Trash2, ArrowLeft, RotateCcw, Lock, X, Play, Square, BookOpen, Menu, Gamepad2, Settings, Zap, ShoppingBag, MapPin } from 'lucide-react';
 import AuraAACSensor from './components/AuraAACSensor';
 import { CATEGORY_ROLE } from './data';
 import type { AACCard } from './data';
 import { saveSentence, getCustomCards, getCategories, getIcons, logEmotion, type CustomCardData, type IconData } from './api';
-import { playTTS, prefetchTTSList, cleanTextForSpeech } from './ttsCache';
+import { playTTS, stopTTS, prefetchTTSList, cleanTextForSpeech } from './ttsCache';
 import { AuthModal } from './components/AuthModal';
 import { ParentPortal } from './components/ParentPortal';
 import { ConcentrationGame } from './components/ConcentrationGame';
@@ -302,8 +302,14 @@ export function App() {
   };
 
   // Trigger speech output via Custom Audio, cached Backend TTS, or SpeechSynthesis fallback
-  const speakText = async (text: string, audioUrl?: string) => {
-    await playTTS(text, audioUrl);
+  const speakText = async (text: string, audioUrl?: string, onEnded?: () => void) => {
+    await playTTS(text, audioUrl, onEnded);
+  };
+
+  const handleCloseStoriesModal = () => {
+    stopTTS();
+    setPlayingStoryId(null);
+    setShowStoriesModal(false);
   };
 
   // Log completed sentence to backend
@@ -640,7 +646,7 @@ export function App() {
               <h2 className="stories-modal-title">
                 <BookOpen size={22} color="#667eea" /> မေမေ့ ၁ မိနစ် ပုံပြင်များ
               </h2>
-              <button onClick={() => setShowStoriesModal(false)} className="stories-modal-close" aria-label="Close"><X size={18} /></button>
+              <button onClick={handleCloseStoriesModal} className="stories-modal-close" aria-label="Close"><X size={18} /></button>
             </div>
 
             {storyCards.length === 0 ? (
@@ -651,33 +657,46 @@ export function App() {
               </div>
             ) : (
               <div className="stories-list">
-                {storyCards.map((story) => (
-                  <button
-                    key={story.id}
-                    onClick={() => {
-                      setPlayingStoryId(story.id || null);
-                      speakText(story.burmese, story.audio_url);
-                    }}
-                    className={`story-card-btn ${playingStoryId === story.id ? 'playing' : ''}`}
-                  >
-                    <div className="story-card-info">
-                      <div className="story-card-icon"><BookOpen size={24} /></div>
-                      <div className="story-card-meta">
-                        <div className="story-card-title">{story.burmese}</div>
-                        <div className="story-card-subtitle">{story.englishMeaning}</div>
+                {storyCards.map((story) => {
+                  const isPlaying = playingStoryId === story.id;
+                  return (
+                    <button
+                      key={story.id}
+                      onClick={() => {
+                        if (isPlaying) {
+                          stopTTS();
+                          setPlayingStoryId(null);
+                          return;
+                        }
+                        const id = story.id || null;
+                        setPlayingStoryId(id);
+                        speakText(story.burmese, story.audio_url, () => {
+                          setPlayingStoryId((curr) => (curr === id ? null : curr));
+                        });
+                      }}
+                      className={`story-card-btn ${isPlaying ? 'playing' : ''}`}
+                    >
+                      <div className="story-card-info">
+                        <div className="story-card-icon">
+                          {story.emoji ? <span style={{ fontSize: '1.6rem', lineHeight: 1 }}>{story.emoji}</span> : <BookOpen size={24} />}
+                        </div>
+                        <div className="story-card-meta">
+                          <div className="story-card-title">{story.burmese}</div>
+                          <div className="story-card-subtitle">{story.englishMeaning}</div>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="story-play-badge">
-                      <Play size={18} fill="#667eea" />
-                    </div>
-                  </button>
-                ))}
+                      <div className="story-play-badge">
+                        {isPlaying ? <Square size={16} fill="#667eea" /> : <Play size={18} fill="#667eea" />}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             <button
-              onClick={() => setShowStoriesModal(false)}
+              onClick={handleCloseStoriesModal}
               style={{ marginTop: '16px', width: '100%', padding: '12px', borderRadius: '14px', background: '#F5F3FF', color: '#667eea', border: '2px solid rgba(102, 126, 234, 0.15)', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem' }}
             >
               ပိတ်မည်

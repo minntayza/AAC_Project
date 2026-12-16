@@ -180,16 +180,45 @@ function speakWithBrowserFallback(cleanText: string): void {
   }
 }
 
-async function playAudioUrl(audio: HTMLAudioElement, url: string): Promise<boolean> {
+async function playAudioUrl(
+  audio: HTMLAudioElement,
+  url: string,
+  onEnded?: () => void
+): Promise<boolean> {
   try {
+    audio.onended = null;
     audio.pause();
     audio.currentTime = 0;
     audio.src = url;
+    if (onEnded) {
+      audio.onended = () => {
+        audio.onended = null;
+        onEnded();
+      };
+    }
     await audio.play();
     audioUnlocked = true;
     return true;
   } catch {
+    audio.onended = null;
     return false;
+  }
+}
+
+export function stopTTS(): void {
+  currentPlayToken++;
+  const audio = getSharedAudio();
+  if (audio) {
+    audio.onended = null;
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore
+    }
   }
 }
 
@@ -197,7 +226,11 @@ async function playAudioUrl(audio: HTMLAudioElement, url: string): Promise<boole
  * Speak Burmese text immediately from cache (or custom audio URL),
  * falling back to backend TTS fetch + browser SpeechSynthesis if uncached.
  */
-export async function playTTS(text: string, customAudioUrl?: string): Promise<void> {
+export async function playTTS(
+  text: string,
+  customAudioUrl?: string,
+  onEnded?: () => void
+): Promise<void> {
   const token = ++currentPlayToken;
   const audio = getSharedAudio();
 
@@ -209,9 +242,9 @@ export async function playTTS(text: string, customAudioUrl?: string): Promise<vo
     }
   }
 
-  // 1. Custom parent-recorded audio URL (synchronous fast path)
+  // 1. Custom parent-recorded or bundled audio URL (synchronous fast path)
   if (customAudioUrl && audio) {
-    const ok = await playAudioUrl(audio, customAudioUrl);
+    const ok = await playAudioUrl(audio, customAudioUrl, onEnded);
     if (ok) return;
   }
 
@@ -221,7 +254,7 @@ export async function playTTS(text: string, customAudioUrl?: string): Promise<vo
   // 2. Cached AI TTS audio (synchronous fast path — ~0ms latency)
   const cachedUrl = getCachedAudioUrl(cleanText);
   if (cachedUrl && audio) {
-    const ok = await playAudioUrl(audio, cachedUrl);
+    const ok = await playAudioUrl(audio, cachedUrl, onEnded);
     if (ok) return;
   }
 
@@ -241,6 +274,7 @@ export async function playTTS(text: string, customAudioUrl?: string): Promise<vo
       // Ignore unlock errors
     }
   } else if (audio) {
+    audio.onended = null;
     audio.pause();
   }
 
@@ -250,12 +284,13 @@ export async function playTTS(text: string, customAudioUrl?: string): Promise<vo
   if (token !== currentPlayToken) return;
 
   if (fetchedUrl && audio) {
-    const ok = await playAudioUrl(audio, fetchedUrl);
+    const ok = await playAudioUrl(audio, fetchedUrl, onEnded);
     if (ok) return;
   }
 
   // 4. Offline / error fallback
   if (token === currentPlayToken) {
     speakWithBrowserFallback(cleanText);
+    if (onEnded) onEnded();
   }
 }

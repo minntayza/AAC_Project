@@ -241,6 +241,44 @@ def save_custom_card(card_data: dict, user_id: str | None = None) -> dict:
     return record
 
 
+# Built-in short Burmese bedtime stories (bundled as static MP3s in frontend/public/stories/)
+DEFAULT_STORIES = [
+    {
+        "id": "story_rabbit_turtle",
+        "user_id": None,
+        "category": "shortcut",
+        "burmese": "ရွှေယုန်နဲ့ လိပ်ကလေး",
+        "englishMeaning": "The Golden Rabbit & Little Turtle (33s)",
+        "emoji": "🐰",
+        "image_url": "",
+        "audio_url": "/stories/rabbit-and-turtle.mp3",
+        "card_type": "story_1min",
+    },
+    {
+        "id": "story_stars_moon",
+        "user_id": None,
+        "category": "shortcut",
+        "burmese": "ကြယ်လေးတွေနဲ့ လမင်းကြီး",
+        "englishMeaning": "Little Stars & The Moon (30s)",
+        "emoji": "🌙",
+        "image_url": "",
+        "audio_url": "/stories/stars-and-moon.mp3",
+        "card_type": "story_1min",
+    },
+    {
+        "id": "story_little_duck",
+        "user_id": None,
+        "category": "shortcut",
+        "burmese": "မိုးရွာထဲက ဘဲကလေး",
+        "englishMeaning": "The Little Duck in the Rain (28s)",
+        "emoji": "🐥",
+        "image_url": "",
+        "audio_url": "/stories/little-duck.mp3",
+        "card_type": "story_1min",
+    },
+]
+
+
 def get_custom_cards(user_id: str | None = None) -> list[dict]:
     local_data = _load_local_db()
     all_cards = list(local_data.get("custom_cards", []))
@@ -249,7 +287,14 @@ def get_custom_cards(user_id: str | None = None) -> list[dict]:
     else:
         cards = all_cards
 
-    known_ids = {c.get("id") for c in all_cards if c.get("id")}
+    # Ensure the built-in curated short stories are always present (including on Render)
+    existing_ids = {c.get("id") for c in cards if c.get("id")}
+    for story in DEFAULT_STORIES:
+        if story["id"] not in existing_ids:
+            cards.append(dict(story))
+            existing_ids.add(story["id"])
+
+    known_ids = {c.get("id") for c in all_cards if c.get("id")} | existing_ids
     db = get_db()
     if db is not None:
         try:
