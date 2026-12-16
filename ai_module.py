@@ -1,9 +1,14 @@
 """AI module: Anthropic Claude vision/translation + ElevenLabs TTS."""
 import os
 import base64
+import hashlib
 import json
 import mimetypes
 import logging
+import tempfile
+import threading
+from collections import OrderedDict
+from pathlib import Path
 import requests
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -99,36 +104,140 @@ def summarize_conversation(conversation_text: str) -> str:
     return _extract_text(response).strip().strip('"').strip("'")
 
 
+_TTS_CACHE_MAX_MEM = 256
+_TTS_CACHE_MAX_DISK = 500
+_TTS_CACHE_DIR = Path(tempfile.gettempdir()) / "aac_tts_cache"
+_tts_mem_cache: OrderedDict[str, bytes] = OrderedDict()
+_tts_cache_lock = threading.Lock()
+_tts_inflight: dict[str, threading.Event] = {}
+
+
+def _tts_cache_key(text: str, voice: str) -> str:
+    normalized = " ".join(text.strip().split())
+    return hashlib.sha256(f"{voice}:{normalized}".encode("utf-8")).hexdigest()
+
+
+def _read_tts_cache(key: str) -> bytes | None:
+    with _tts_cache_lock:
+        cached = _tts_mem_cache.get(key)
+        if cached is not None:
+            _tts_mem_cache.move_to_end(key)
+            return cached
+
+    disk_path = _TTS_CACHE_DIR / f"{key}.mp3"
+    try:
+        if disk_path.is_file():
+            data = disk_path.read_bytes()
+            if data:
+                with _tts_cache_lock:
+                    _tts_mem_cache[key] = data
+                    _tts_mem_cache.move_to_end(key)
+                    while len(_tts_mem_cache) > _TTS_CACHE_MAX_MEM:
+                        _tts_mem_cache.popitem(last=False)
+                return data
+    except OSError:
+        pass
+    return None
+
+
+def _write_tts_cache(key: str, audio_bytes: bytes) -> None:
+    with _tts_cache_lock:
+        _tts_mem_cache[key] = audio_bytes
+        _tts_mem_cache.move_to_end(key)
+        while len(_tts_mem_cache) > _TTS_CACHE_MAX_MEM:
+            _tts_mem_cache.popitem(last=False)
+
+    try:
+        _TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp_path = _TTS_CACHE_DIR / f"{key}.{os.getpid()}.{threading.get_ident()}.tmp"
+        final_path = _TTS_CACHE_DIR / f"{key}.mp3"
+        tmp_path.write_bytes(audio_bytes)
+        os.replace(tmp_path, final_path)
+
+        # Keep disk cache bounded
+        files = list(_TTS_CACHE_DIR.glob("*.mp3"))
+        if len(files) > _TTS_CACHE_MAX_DISK:
+            files.sort(key=lambda p: p.stat().st_mtime)
+            for old in files[: len(files) - _TTS_CACHE_MAX_DISK]:
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+    except OSError as err:
+        logger.debug("TTS disk cache write skipped: %s", err)
+
+
 def text_to_speech(text: str, voice: str = "my-MM-NilarNeural") -> bytes | None:
-    """Generate natural Burmese speech via Microsoft Azure Neural TTS (edge-tts) with gTTS fallback. Returns MP3 bytes or None."""
+    """Generate natural Burmese speech via Microsoft Azure Neural TTS (edge-tts) with gTTS fallback.
+    Uses in-memory LRU + shared disk cache + in-flight deduplication for fast repeat playback.
+    """
     import asyncio
     import io
 
-    try:
-        import edge_tts
-
-        async def _edge_gen():
-            buf = io.BytesIO()
-            communicate = edge_tts.Communicate(text, voice)
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    buf.write(chunk["data"])
-            buf.seek(0)
-            return buf.read()
-
-        audio_bytes = asyncio.run(_edge_gen())
-        if audio_bytes and len(audio_bytes) > 0:
-            return audio_bytes
-    except Exception as err:
-        logger.warning("Edge Neural TTS failed (%s), falling back to gTTS", err)
-
-    try:
-        from gtts import gTTS
-        tts = gTTS(text=text, lang="my", slow=False)
-        buf = io.BytesIO()
-        tts.write_to_fp(buf)
-        buf.seek(0)
-        return buf.read()
-    except Exception as err:
-        logger.error("gTTS fallback failed: %s", err)
+    clean_text = " ".join(text.strip().split())
+    if not clean_text:
         return None
+
+    key = _tts_cache_key(clean_text, voice)
+
+    # 1. Fast path: memory or shared disk cache hit
+    cached = _read_tts_cache(key)
+    if cached is not None:
+        return cached
+
+    # 2. Deduplicate concurrent synthesis for the exact same text
+    is_owner = False
+    with _tts_cache_lock:
+        event = _tts_inflight.get(key)
+        if event is None:
+            event = threading.Event()
+            _tts_inflight[key] = event
+            is_owner = True
+
+    if not is_owner:
+        event.wait(timeout=15)
+        cached = _read_tts_cache(key)
+        if cached is not None:
+            return cached
+
+    audio_bytes: bytes | None = None
+    try:
+        try:
+            import edge_tts
+
+            async def _edge_gen():
+                buf = io.BytesIO()
+                communicate = edge_tts.Communicate(clean_text, voice)
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        buf.write(chunk["data"])
+                buf.seek(0)
+                return buf.read()
+
+            audio_bytes = asyncio.run(asyncio.wait_for(_edge_gen(), timeout=12))
+            if not audio_bytes:
+                audio_bytes = None
+        except Exception as err:
+            logger.warning("Edge Neural TTS failed (%s), falling back to gTTS", err)
+
+        if audio_bytes is None:
+            try:
+                from gtts import gTTS
+                tts = gTTS(text=clean_text, lang="my", slow=False)
+                buf = io.BytesIO()
+                tts.write_to_fp(buf)
+                buf.seek(0)
+                audio_bytes = buf.read() or None
+            except Exception as err:
+                logger.error("gTTS fallback failed: %s", err)
+                audio_bytes = None
+
+        if audio_bytes:
+            _write_tts_cache(key, audio_bytes)
+        return audio_bytes
+    finally:
+        if is_owner:
+            with _tts_cache_lock:
+                done_event = _tts_inflight.pop(key, None)
+            if done_event is not None:
+                done_event.set()

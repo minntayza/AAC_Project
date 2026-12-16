@@ -3,7 +3,8 @@ import { Volume2, Trash2, ArrowLeft, RotateCcw, Lock, X, Play, BookOpen, Menu, G
 import AuraAACSensor from './components/AuraAACSensor';
 import { CATEGORY_ROLE } from './data';
 import type { AACCard } from './data';
-import { textToSpeech, saveSentence, getCustomCards, getCategories, getIcons, logEmotion, type CustomCardData, type IconData } from './api';
+import { saveSentence, getCustomCards, getCategories, getIcons, logEmotion, type CustomCardData, type IconData } from './api';
+import { playTTS, prefetchTTSList, cleanTextForSpeech } from './ttsCache';
 import { AuthModal } from './components/AuthModal';
 import { ParentPortal } from './components/ParentPortal';
 import { ConcentrationGame } from './components/ConcentrationGame';
@@ -299,40 +300,9 @@ export function App() {
     setParentMode(false);
   };
 
-  // Trigger speech output via Custom Audio, Backend TTS, or SpeechSynthesis fallback
+  // Trigger speech output via Custom Audio, cached Backend TTS, or SpeechSynthesis fallback
   const speakText = async (text: string, audioUrl?: string) => {
-    const cleanText = text.replace(/(\S+)\s*က\s*/g, '$1 ').trim();
-    if (audioUrl) {
-      try {
-        const audio = new Audio(audioUrl);
-        audio.play();
-        return;
-      } catch (e) {
-        console.warn('Custom audio playback failed, falling back to TTS:', e);
-      }
-    }
-
-    if (!cleanText) return;
-    try {
-      const res = await textToSpeech(cleanText);
-      if (res.ok && res.headers.get('content-type')?.includes('audio/mpeg')) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audio.play();
-        return;
-      }
-    } catch (e) {
-      console.warn('Backend TTS offline, falling back to browser synthesis:', e);
-    }
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.lang = 'my-MM';
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
-    }
+    await playTTS(text, audioUrl);
   };
 
   // Log completed sentence to backend
@@ -425,23 +395,65 @@ export function App() {
     }
   };
 
-  const sanitizeNoKa = (text: string) => text.replace(/(\S+)\s*က\s*/g, '$1 ').trim();
-
   const handleSpeakSentence = async () => {
     if (selectedCards.length === 0) return;
     setIsSpeaking(true);
-    const rawText = sanitizeNoKa(selectedCards.map(c => c.burmese).join(' '));
-    let speakText_ = rawText;
-    speakText(speakText_);
+    const rawText = cleanTextForSpeech(selectedCards.map(c => c.burmese).join(' '));
     logSentenceToSupabase(selectedCards);
     setIsSentenceFinished(true);
-    setIsSpeaking(false);
+    try {
+      await speakText(rawText);
+    } finally {
+      setIsSpeaking(false);
+    }
   };
 
   const activeActivities = dedupeCards([
     ...apiByRole('action'),
     ...customCards.filter(c => (c.category === 'action' || (c as any).subCategory === 'activity') && c.card_type !== 'story_1min').map(mapCustomToAAC)
   ]);
+
+  // Background TTS prefetching: warm Step 1 immediately on load, then Step 2 & 3 softly
+  useEffect(() => {
+    if (iconsLoading) return;
+    const withoutCustomAudio = (cards: (AACCard & { audioUrl?: string })[]) =>
+      cards.filter(c => !c.audioUrl && c.burmese).map(c => c.burmese);
+
+    prefetchTTSList(
+      [...withoutCustomAudio(activeSubjects), ...withoutCustomAudio(activeShortcuts)],
+      true
+    );
+    prefetchTTSList([
+      ...withoutCustomAudio(activeFoodDrinks),
+      ...withoutCustomAudio(activeFeelings),
+      ...withoutCustomAudio(activeActivities),
+      ...withoutCustomAudio(activeLocations),
+      ...withoutCustomAudio(activeVerbs),
+    ]);
+  }, [iconsLoading, apiIcons, customCards]);
+
+  // Prioritize currently visible step/category cards and any in-progress multi-card sentence
+  useEffect(() => {
+    if (iconsLoading) return;
+    const withoutCustomAudio = (cards: (AACCard & { audioUrl?: string })[]) =>
+      cards.filter(c => !c.audioUrl && c.burmese).map(c => c.burmese);
+
+    if (currentStep === 2) {
+      const visible =
+        screen3Category === 'food_drinks' ? activeFoodDrinks
+        : screen3Category === 'feelings' ? activeFeelings
+        : screen3Category === 'activities' ? activeActivities
+        : activeLocations;
+      prefetchTTSList(withoutCustomAudio(visible), true);
+    } else if (currentStep === 3) {
+      prefetchTTSList(withoutCustomAudio(activeVerbs), true);
+    }
+
+    if (selectedCards.length >= 2) {
+      const sentenceText = selectedCards.map(c => c.burmese).join(' ');
+      prefetchTTSList([sentenceText], true);
+    }
+  }, [currentStep, screen3Category, selectedCards, iconsLoading]);
 
   const handleStartOver = () => {
     handleClear();

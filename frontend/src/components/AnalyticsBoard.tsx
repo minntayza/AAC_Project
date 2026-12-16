@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart3, TrendingUp, Calendar, Activity, Sparkles, RefreshCw, Volume2, MessageSquare, Award, Clock } from 'lucide-react';
-import { getSentenceAnalytics, textToSpeech, getEmotionStats, summarizeConversation, type SentenceAnalyticsData, type EmotionStats } from '../api';
+import { getSentenceAnalytics, getEmotionStats, summarizeConversation, type SentenceAnalyticsData, type EmotionStats } from '../api';
+import { playTTS } from '../ttsCache';
 
 interface AnalyticsBoardProps {
   userId?: string;
@@ -59,24 +60,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
 
   const speakSentence = async (text: string) => {
     if (!text) return;
-    try {
-      const res = await textToSpeech(text);
-      if (res.ok && res.headers.get('content-type')?.includes('audio/mpeg')) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audio.play();
-        return;
-      }
-    } catch (e) {}
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'my-MM';
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
-    }
+    await playTTS(text);
   };
 
   if (loading) {

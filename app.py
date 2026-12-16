@@ -200,14 +200,21 @@ def icons():
 @app.route("/api/tts")
 def tts():
     try:
-        text = request.args.get("text", "")
+        text = request.args.get("text", "").strip()
         if not text:
             return jsonify({"error": "No text provided"}), 400
         if len(text) > 500:
             return jsonify({"error": "Text too long (max 500 characters)"}), 400
         audio = text_to_speech(text)
         if audio:
-            return Response(audio, mimetype="audio/mpeg")
+            return Response(
+                audio,
+                mimetype="audio/mpeg",
+                headers={
+                    "Cache-Control": "public, max-age=604800, immutable",
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
         # Fallback: return text for browser SpeechSynthesis
         return jsonify({"text": text, "fallback": "browser_tts"})
     except Exception as e:

@@ -21,7 +21,7 @@ function RootApp() {
   return (
     <>
       <LoadingScreen isLoading={isLoading} />
-      {!isLoading && <App />}
+      <App />
     </>
   );
 }

@@ -48,7 +48,7 @@ export function getIcons(categoryId?: string): Promise<IconData[]> {
 
 export function textToSpeech(text: string): Promise<Response> {
   return fetch(`${API_BASE}/tts?text=${encodeURIComponent(text)}`, {
-    credentials: "include",
+    cache: "force-cache",
   });
 }
 
