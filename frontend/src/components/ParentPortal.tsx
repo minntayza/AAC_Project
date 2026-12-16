@@ -310,41 +310,25 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
 
 
       {/* ── RESPONSIVE SIDEBAR ── */}
-      <aside
-        className="portal-sidebar"
-        style={{
-          width: '260px',
-          background: 'linear-gradient(180deg, #F5F3FF 0%, #EDE9FE 50%, #F5F3FF 100%)',
-          color: '#000000',
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'fixed',
-          top: 0,
-          bottom: 0,
-          left: 0,
-          zIndex: 1000,
-          transition: 'transform 0.3s ease',
-          transform: window.innerWidth < 1024 ? (sidebarOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
-          boxShadow: '4px 0 20px rgba(0,0,0,0.06), 1px 0 0 rgba(102, 126, 234, 0.08)',
-          borderRight: '1px solid rgba(102, 126, 234, 0.1)',
-        }}
-      >
+      <aside className={`portal-sidebar ${sidebarOpen ? 'open' : ''}`}>
         {/* Sidebar Header */}
-        <div style={{ padding: '24px 20px', borderBottom: '1px solid rgba(102, 126, 234, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', boxShadow: '0 4px 12px rgba(102, 126, 234, 0.25)' }}>
+        <div style={{ padding: '20px 18px', borderBottom: '1px solid rgba(102, 126, 234, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <div style={{ width: '40px', height: '40px', flexShrink: 0, background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', boxShadow: '0 4px 12px rgba(102, 126, 234, 0.25)' }}>
               <ShieldCheck size={24} />
             </div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '1rem', color: '#000000' }}>မိဘ/ဆရာမ ပြင်ဆင်ရန်</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#000000' }}>မိဘ/ဆရာမ ပြင်ဆင်ရန်</div>
               <div style={{ fontSize: '0.75rem', color: '#667eea' }}>မိဘ ထိန်းချုပ်ခန်း</div>
             </div>
           </div>
-          {window.innerWidth < 1024 && (
-            <button onClick={() => setSidebarOpen(false)} style={{ background: 'none', border: 'none', color: '#667eea', cursor: 'pointer' }}>
-              <X size={20} />
-            </button>
-          )}
+          <button
+            className="portal-sidebar-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* User Badge */}
@@ -450,28 +434,27 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
       </aside>
 
       {/* Backdrop for Mobile Sidebar */}
-      {sidebarOpen && window.innerWidth < 1024 && (
+      {sidebarOpen && (
         <div
+          className="portal-backdrop"
           onClick={() => setSidebarOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 999 }}
         />
       )}
 
       {/* ── MAIN CONTENT AREA (SCROLLABLE FIX) ── */}
-      <main className="portal-main-content" style={{ flex: 1, marginLeft: window.innerWidth >= 1024 ? '260px' : '0', padding: '24px 28px 80px', height: '100vh', overflowY: 'auto', boxSizing: 'border-box' }}>
+      <main className="portal-main-content">
 
         {/* Top Bar for Mobile Menu Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {window.innerWidth < 1024 && (
-              <button
-                onClick={() => setSidebarOpen(true)}
-                style={{ padding: '8px', borderRadius: '10px', border: '1px solid rgba(102, 126, 234, 0.15)', background: '#F9FAFB', color: '#667eea', cursor: 'pointer' }}
-              >
-                <Menu size={20} />
-              </button>
-            )}
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#000000', textShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+        <div className="portal-topbar">
+          <div className="portal-topbar-left">
+            <button
+              className="portal-mobile-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={20} />
+            </button>
+            <h1 className="portal-page-title">
               {activeTab === 'library' && 'ကတ် စာကြည့်တိုက်'}
               {activeTab === 'add_card' && 'ကတ်အသစ် ဖန်တီးရန်'}
               {activeTab === 'story_studio' && 'မေမေ့ ၁ မိနစ် ပုံပြင် အသံလွှင့်ခန်း'}
@@ -480,7 +463,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
             </h1>
           </div>
 
-          <button onClick={onExit} style={{ padding: '8px 16px', borderRadius: '12px', background: '#F5F3FF', border: '2px solid rgba(102, 126, 234, 0.2)', color: '#667eea', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s' }}>
+          <button className="portal-exit-btn" onClick={onExit}>
             ကလေးမုဒ် ▶
           </button>
         </div>
@@ -494,11 +477,11 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
         {/* ── TAB 1: CARD LIBRARY (WITH EDIT & DELETE ACTIONS) ── */}
         {activeTab === 'library' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <p style={{ fontSize: '0.9rem', color: '#667eea' }}>
+            <div className="portal-library-header">
+              <p style={{ fontSize: '0.88rem', color: '#667eea' }}>
                 စုစုပေါင်း ကတ်များ: <b>{apiIcons.length + customCards.length}</b> (မူလ: {apiIcons.length}, မိဘဖန်တီး: {customCards.length})
               </p>
-              <button onClick={() => setActiveTab('add_card')} style={{ padding: '8px 16px', borderRadius: '12px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: '#FFF', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(102, 126, 234, 0.25)' }}>
+              <button onClick={() => setActiveTab('add_card')} style={{ padding: '9px 14px', borderRadius: '12px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: '#FFF', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(102, 126, 234, 0.25)', whiteSpace: 'nowrap' }}>
                 <PlusCircle size={16} /> ကတ်အသစ် ထည့်မည်
               </button>
             </div>
@@ -509,7 +492,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#000000', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sparkles size={18} color="#667eea" /> မိဘများ ဖန်တီးထားသော ကတ်များ
                 </h3>
-                <div className="portal-card-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '14px' }}>
+                <div className="portal-card-grid">
                   {customCards.filter(c => c.card_type !== 'story_1min').map((c, i) => (
                     <div key={c.id} className="portal-grid-card" style={{ animationDelay: `${i * 0.05}s` }}>
 
@@ -559,7 +542,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#000000', marginBottom: '12px' }}>
               မူလ ဓာတ်ပုံ ကတ်များ (Default Photo Cards)
             </h3>
-            <div className="portal-card-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '12px' }}>
+            <div className="portal-card-grid">
               {apiIcons.map((icon, i) => (
                 <div key={icon.id} className="portal-grid-card" style={{ animationDelay: `${i * 0.04}s` }}>
                   {icon.image_url?.startsWith('http') ? (
@@ -660,7 +643,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
 
         {/* ── TAB 2: ADD NEW CARD (Options 1 & 2) ── */}
         {activeTab === 'add_card' && (
-          <div style={{ background: '#FFF9E6', borderRadius: '20px', padding: '24px', border: '2px solid rgba(102, 126, 234, 0.12)' }}>
+          <div className="portal-panel">
             <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#000000', marginBottom: '16px' }}>
               ကတ်အသစ် ဖန်တီးရန် စတူဒီယို (Custom Card Studio)
             </h2>
@@ -686,7 +669,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
               </div>
 
               {/* Burmese Text & English */}
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div className="portal-form-row">
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6B7280', display: 'block', marginBottom: '6px' }}>
                     ၂။ မြန်မာစာသား (Burmese Label)
@@ -719,7 +702,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6B7280', display: 'block', marginBottom: '6px' }}>
                   ၃။ ရုပ်ပုံ သို့မဟုတ် အီမိုဂျီ ရွေးပါ (Media Option)
                 </label>
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                <div className="portal-toggle-row">
                   <button
                     type="button"
                     onClick={() => setCardMediaMode('emoji')}
@@ -770,7 +753,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6B7280', display: 'block', marginBottom: '6px' }}>
                   ၄။ အသံစနစ် ရွေးချယ်ပါ (Speech Option)
                 </label>
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                <div className="portal-toggle-row">
                   <button
                     type="button"
                     onClick={() => setCardAudioMode('ai_speech')}
@@ -793,7 +776,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                       <button
                         type="button"
                         onClick={startRecordingVoice}
-                        style={{ padding: '10px 20px', borderRadius: '30px', background: '#EF4444', color: '#FFF', border: 'none', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(239,68,68,0.3)' }}
+                        style={{ padding: '10px 20px', borderRadius: '30px', background: '#EF4444', color: '#FFF', border: 'none', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(239,68,68,0.3)', maxWidth: '100%' }}
                       >
                         <Mic size={18} /> မိခင်အသံ သွင်းမည် (Record Voice)
                       </button>
@@ -801,15 +784,15 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                       <button
                         type="button"
                         onClick={stopRecordingVoice}
-                        style={{ padding: '10px 20px', borderRadius: '30px', background: '#F3F4F6', color: '#FFF', border: '1px solid rgba(102, 126, 234, 0.15)', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}
+                        style={{ padding: '10px 20px', borderRadius: '30px', background: '#FFFFFF', color: '#1F2937', border: '2px solid #EF4444', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}
                       >
                         <Square size={18} color="#EF4444" /> ရပ်မည် ({recordingSeconds}s)
                       </button>
                     )}
 
                     {recordedAudioBlob && (
-                      <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                        <audio src={URL.createObjectURL(recordedAudioBlob)} controls style={{ height: '36px' }} />
+                      <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                        <audio src={URL.createObjectURL(recordedAudioBlob)} controls style={{ height: '36px', maxWidth: '100%' }} />
                         <span style={{ fontSize: '0.8rem', color: '#10B981', fontWeight: 700 }}>✓ Voice Recorded</span>
                       </div>
                     )}
@@ -830,7 +813,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
 
         {/* ── TAB 3: MOM'S 1-MINUTE STORY STUDIO (Option 3) ── */}
         {activeTab === 'story_studio' && (
-          <div style={{ background: '#FFF9E6', borderRadius: '20px', padding: '24px', border: '2px solid rgba(102, 126, 234, 0.12)' }}>
+          <div className="portal-panel">
             <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#000000', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BookOpen size={22} color="#667eea" /> မေမေ့ ၁ မိနစ် ပုံပြင် အသံလွှင့်ခန်း (Mom's 1-Min Story Studio)
             </h2>
@@ -870,7 +853,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                     <button
                       type="button"
                       onClick={stopStoryRecording}
-                      style={{ padding: '12px 24px', borderRadius: '30px', background: '#F3F4F6', color: '#FFF', border: '1px solid rgba(102, 126, 234, 0.15)', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}
+                      style={{ padding: '12px 24px', borderRadius: '30px', background: '#FFFFFF', color: '#1F2937', border: '2px solid #EF4444', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}
                     >
                       <Square size={18} color="#EF4444" /> အသံသွင်းယူမှု ရပ်မည် 
                     </button>

@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 110px;
+  min-height: 130px;
   user-select: none;
   font-weight: 700;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -104,105 +104,107 @@
   background: var(--color-subject);
 }
 
-.aac-card.category-subject:hover {
-  background: var(--color-subject-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(255, 165, 0, 0.3);
-}
-
 .aac-card.category-verb {
   background: var(--color-verb);
-}
-
-.aac-card.category-verb:hover {
-  background: var(--color-verb-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(78, 205, 196, 0.3);
 }
 
 .aac-card.category-object {
   background: var(--color-object);
 }
 
-.aac-card.category-object:hover {
-  background: var(--color-object-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(168, 237, 234, 0.3);
-}
-
 .aac-card.category-body_part {
   background: var(--color-body_part);
-}
-
-.aac-card.category-body_part:hover {
-  background: var(--color-body_part-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(255, 107, 157, 0.3);
 }
 
 .aac-card.category-feeling {
   background: var(--color-feeling);
 }
 
-.aac-card.category-feeling:hover {
-  background: var(--color-feeling-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(255, 182, 193, 0.3);
-}
-
 .aac-card.category-shortcut {
   background: var(--color-shortcut);
-}
-
-.aac-card.category-shortcut:hover {
-  background: var(--color-shortcut-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(221, 160, 221, 0.3);
 }
 
 .aac-card.category-emergency {
   background: var(--color-emergency);
 }
 
-.aac-card.category-emergency:hover {
-  background: var(--color-emergency-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(255, 107, 107, 0.3);
-}
-
 .aac-card.category-number {
   background: var(--color-number);
-}
-
-.aac-card.category-number:hover {
-  background: var(--color-number-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(0, 210, 211, 0.3);
 }
 
 .aac-card.category-direction {
   background: var(--color-direction);
 }
 
-.aac-card.category-direction:hover {
-  background: var(--color-direction-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(177, 156, 217, 0.3);
-}
-
 .aac-card.category-location {
   background: var(--color-location);
 }
 
-.aac-card.category-location:hover {
-  background: var(--color-location-hover);
-  transform: translateY(-8px) scale(1.08);
-  box-shadow: 0 12px 32px rgba(253, 186, 116, 0.3);
-}
+/* Hover lift/scale ONLY on desktop pointer devices (prevents overlap in tight mobile grids) */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .aac-card.category-subject:hover {
+    background: var(--color-subject-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(255, 165, 0, 0.3);
+  }
 
-/* Enhanced Hover Emoji Animation */
-.aac-card:hover .card-emoji {
-  animation: emoji-bounce 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  .aac-card.category-verb:hover {
+    background: var(--color-verb-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(78, 205, 196, 0.3);
+  }
+
+  .aac-card.category-object:hover {
+    background: var(--color-object-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(168, 237, 234, 0.3);
+  }
+
+  .aac-card.category-body_part:hover {
+    background: var(--color-body_part-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(255, 107, 157, 0.3);
+  }
+
+  .aac-card.category-feeling:hover {
+    background: var(--color-feeling-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(255, 182, 193, 0.3);
+  }
+
+  .aac-card.category-shortcut:hover {
+    background: var(--color-shortcut-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(221, 160, 221, 0.3);
+  }
+
+  .aac-card.category-emergency:hover {
+    background: var(--color-emergency-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(255, 107, 107, 0.3);
+  }
+
+  .aac-card.category-number:hover {
+    background: var(--color-number-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(0, 210, 211, 0.3);
+  }
+
+  .aac-card.category-direction:hover {
+    background: var(--color-direction-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(177, 156, 217, 0.3);
+  }
+
+  .aac-card.category-location:hover {
+    background: var(--color-location-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(253, 186, 116, 0.3);
+  }
+
+  .aac-card:hover .card-emoji {
+    animation: emoji-bounce 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
 }
 
 @keyframes emoji-bounce {
@@ -440,53 +442,72 @@
 }
 
 /* Responsive Enhancements */
-@media (max-width: 768px) {
-  .aac-card {
-    padding: 10px 6px;
-    min-height: 95px;
+@media (max-width: 959px) {
+  .app-header {
+    padding: 8px 10px;
+    margin-bottom: 8px;
   }
 
-  .card-emoji {
-    font-size: 2rem;
-  }
-
-  .card-text {
-    font-size: 0.95rem;
-  }
-
-  .btn-primary {
-    font-size: 1rem;
-  }
-
-  .btn-start-over {
-    font-size: 1.1rem;
-  }
-
-  .celebration-banner {
-    font-size: 3rem;
+  .step-pill {
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    border-radius: 16px;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .aac-card {
-    padding: 8px 4px;
-    min-height: 85px;
+    padding: 8px 6px;
+    min-height: 104px;
     border-radius: 18px;
   }
 
   .card-emoji {
-    font-size: 1.6rem;
+    font-size: 1.9rem;
   }
 
   .card-text {
     font-size: 0.85rem;
   }
 
-  .aac-card:hover {
-    transform: translateY(-4px) scale(1.04);
+  .selected-card-chip {
+    padding: 5px 10px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    gap: 5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  .step-pill {
+    font-size: 0.72rem;
+    padding: 6px 4px;
+    border-radius: 12px;
+    border-width: 1.5px;
+  }
+
+  .builder-bar {
+    border-width: 2px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+  }
+
+  .btn-primary {
+    font-size: 0.95rem;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-start-over {
+    font-size: 1rem;
+    letter-spacing: 0.2px;
   }
 
   .celebration-banner {
-    font-size: 2rem;
+    font-size: 2.4rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .step-pill {
+    font-size: 0.68rem;
+    padding: 6px 3px;
   }
 }

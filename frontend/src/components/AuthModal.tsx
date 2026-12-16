@@ -67,7 +67,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
 
   return (
     <div className="modal-overlay" style={{ zIndex: 1100 }}>
-      <div className="portal-modal" style={{ maxWidth: '460px', width: '92%', borderRadius: '24px', padding: '28px', maxHeight: '90vh', overflowY: 'auto' }}>
+      <div className="portal-modal auth-modal-card">
         <button className="portal-modal-close" onClick={onClose} aria-label="Close">
           <X size={20} />
         </button>
@@ -85,7 +85,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
         </div>
 
         {/* Mode Toggle */}
-        <div style={{ display: 'flex', background: '#F1F5F9', borderRadius: '14px', padding: '4px', marginBottom: '20px' }}>
+        <div className="auth-mode-toggle" style={{ display: 'flex', background: '#F1F5F9', borderRadius: '14px', padding: '4px', marginBottom: '20px', width: '100%' }}>
           <button
             type="button"
             style={{ flex: 1, padding: '8px', border: 'none', borderRadius: '10px', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', background: mode === 'login' ? '#FFF' : 'transparent', color: mode === 'login' ? '#1E293B' : '#64748B', boxShadow: mode === 'login' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none', transition: 'all 0.2s' }}
@@ -103,7 +103,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', textAlign: 'left' }}>
           <div>
             <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px', display: 'block' }}>
               အသုံးပြုသူအမည် (Username)
@@ -186,8 +186,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
                     />
                   </div>
 
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    <div style={{ flex: 1 }}>
+                  <div className="auth-child-row">
+                    <div style={{ flex: 1, minWidth: '120px' }}>
                       <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '4px', display: 'block' }}>
                         ကျား/မ (Gender)
                       </label>
@@ -202,7 +202,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
                       </select>
                     </div>
 
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: '120px' }}>
                       <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '4px', display: 'block' }}>
                         မွေးသက္ကရာဇ် (Birth Year)
                       </label>
@@ -240,7 +240,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onSuccess }) => {
         </form>
 
         {/* Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0 16px', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0 16px', gap: '12px', width: '100%' }}>
           <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }}></div>
           <span style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 700 }}>သို့မဟုတ် (OR)</span>
           <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }}></div>

@@ -104,16 +104,16 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '960px' }}>
       
       {/* Header Banner */}
-      <div style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '24px', padding: '24px 28px', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 8px 24px rgba(102,126,234,0.2)', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '46px', height: '46px', background: 'rgba(255,255,255,0.2)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', boxShadow: '0 4px 12px rgba(255,255,255,0.15)' }}>
-            <BarChart3 size={26} />
+      <div className="analytics-banner">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+            <div style={{ width: '44px', height: '44px', flexShrink: 0, background: 'rgba(255,255,255,0.2)', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', boxShadow: '0 4px 12px rgba(255,255,255,0.15)' }}>
+            <BarChart3 size={24} />
           </div>
-          <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#F8FAFC' }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F8FAFC' }}>
               {childNickname ? `${childNickname} ၏ စကားပြော အချက်အလက်များ` : 'ကလေး၏ စကားပြော သုံးစွဲမှု အချက်အလက်'}
             </h2>
-            <p style={{ fontSize: '0.82rem', color: '#94A3B8', marginTop: '2px' }}>
+            <p style={{ fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '2px' }}>
               နေ့စဥ်၊ အပတ်စဉ်၊ လစဉ် စကားပြော အစီရင်ခံစာများ
             </p>
           </div>
@@ -156,7 +156,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
       )}
 
       {/* Summary Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
         <div style={{ background: '#FFF', borderRadius: '20px', padding: '20px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#64748B' }}>စုစုပေါင်း စာကြောင်း</span>
@@ -198,7 +198,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
       </div>
 
       {/* Main Filterable Usage Chart (Daily, Weekly, Monthly) */}
-      <div style={{ background: '#FFF', borderRadius: '20px', padding: '24px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <div className="analytics-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -268,7 +268,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
       </div>
 
       {/* ── REAL DATA DETAILED REPORTS & TOP CARDS / SENTENCES SECTION ── */}
-      <div style={{ background: '#FFF', borderRadius: '20px', padding: '24px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <div className="analytics-card">
         
         {/* Report Selector Pills */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
@@ -319,9 +319,9 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
                 ပြောဆိုထားသော စာကြောင်းများ မရှိသေးပါ (No sentence records found)
               </p>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '12px' }}>
                 {topSentences.map((item, index) => (
-                  <div key={index} style={{ background: '#F8FAFC', borderRadius: '14px', padding: '12px 16px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div key={index} style={{ background: '#F8FAFC', borderRadius: '14px', padding: '12px 14px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <div style={{ width: '28px', height: '28px', background: '#DBEAFE', color: '#1E40AF', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
                         {index + 1}
@@ -390,7 +390,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
             ) : (
               dailyReport.map(dayItem => (
                 <div key={dayItem.date} style={{ background: '#F8FAFC', borderRadius: '16px', padding: '16px', border: '1px solid #E2E8F0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
                     <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Calendar size={16} color="#2563EB" /> {dayItem.date}
                     </div>
@@ -401,7 +401,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {dayItem.sentences.map((sent, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFF', padding: '8px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}>
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', background: '#FFF', padding: '8px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A' }}>
                           💬 {sent.text_my}
                         </div>
@@ -433,7 +433,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
             ) : (
               weeklyReport.map(weekItem => (
                 <div key={weekItem.week} style={{ background: '#F8FAFC', borderRadius: '16px', padding: '16px', border: '1px solid #E2E8F0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
                     <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Calendar size={16} color="#166534" /> {weekItem.week}
                     </div>
@@ -444,7 +444,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {weekItem.sentences.slice(0, 5).map((sent, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFF', padding: '8px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}>
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', background: '#FFF', padding: '8px 12px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A' }}>
                           💬 {sent.text_my}
                         </div>
@@ -463,7 +463,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
       </div>
 
       {/* Vocabulary Categories Chart */}
-      <div style={{ background: '#FFF', borderRadius: '20px', padding: '24px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <div className="analytics-card">
         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#1E293B', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Sparkles size={20} color="#2563EB" /> စကားလုံး အမျိုးအစားများ အသုံးပြုမှု (Vocabulary Categories)
         </h3>
@@ -499,7 +499,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
       </div>
 
       {/* Emotion History */}
-      <div style={{ background: '#FFF9E6', borderRadius: '20px', padding: '24px', border: '2px solid rgba(102, 126, 234, 0.12)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <div className="analytics-card analytics-card-warm">
         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#000', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Activity size={20} color="#667eea" /> Emotion Tracking (AuraSensor)
         </h3>
@@ -531,7 +531,7 @@ export const AnalyticsBoard: React.FC<AnalyticsBoardProps> = ({ userId, childNic
 
             <div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>Daily Emotion Activity</div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', height: '100px', padding: '8px 0', borderBottom: '1px solid #E2E8F0' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', height: '100px', padding: '8px 0', borderBottom: '1px solid #E2E8F0', overflowX: 'auto' }}>
                 {Object.entries(emotionStats.daily).slice(-14).map(([day, count]) => {
                   const maxDaily = Math.max(...Object.values(emotionStats!.daily), 1);
                   const h = Math.max((count / maxDaily) * 100, 8);

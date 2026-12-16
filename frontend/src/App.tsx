@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Volume2, Trash2, ArrowLeft, RotateCcw, Lock, X, Play, BookOpen, Menu, Gamepad2, Settings, Zap, ShoppingBag, MapPin } from 'lucide-react';
 import AuraAACSensor from './components/AuraAACSensor';
 import { CATEGORY_ROLE } from './data';
@@ -22,6 +22,14 @@ export function App() {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [screen3Category, setScreen3Category] = useState<Screen3Category>('food_drinks');
   const [isSentenceFinished, setIsSentenceFinished] = useState(false);
+  const mainContentRef = useRef<HTMLElement | null>(null);
+
+  // Reset scroll position when switching steps or completing a sentence (important on mobile)
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTop = 0;
+    }
+  }, [currentStep, isSentenceFinished, screen3Category]);
 
 
   // Side drawer & game state
@@ -502,7 +510,7 @@ export function App() {
                 <span className="drawer-item-icon"><Settings size={20} /></span>
                 <div className="drawer-item-text">
                   <span className="drawer-item-label">မိဘ/ဆရာမ ပြင်ဆင်ရန်</span>
-                  <span className="drawer-item-sublabel">မိဘ/ဆရာမ ပြင်ဆင်ရန်</span>
+                  <span className="drawer-item-sublabel">ကတ်နှင့် ဆက်တင်များ</span>
                 </div>
               </button>
             </div>
@@ -546,6 +554,7 @@ export function App() {
               </div>
               <input 
                 type="text" 
+                inputMode="numeric"
                 className="portal-math-input" 
                 placeholder="အဖြေထည့်ပါ..."
                 value={mathInput}
@@ -565,22 +574,22 @@ export function App() {
       {/* ── MOM'S BEDTIME STORIES MODAL POPUP ── */}
       {showStoriesModal && (
         <div className="modal-overlay" style={{ zIndex: 1200 }}>
-          <div className="portal-modal" style={{ maxWidth: '540px', width: '92%', borderRadius: '24px', padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1F2937', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <BookOpen size={24} color="#667eea" /> မေမေ့ ၁ မိနစ် ပုံပြင်များ
+          <div className="portal-modal stories-modal">
+            <div className="stories-modal-header">
+              <h2 className="stories-modal-title">
+                <BookOpen size={22} color="#667eea" /> မေမေ့ ၁ မိနစ် ပုံပြင်များ
               </h2>
-              <button onClick={() => setShowStoriesModal(false)} style={{ border: 'none', background: '#F3F4F6', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6B7280' }}><X size={18} /></button>
+              <button onClick={() => setShowStoriesModal(false)} className="stories-modal-close" aria-label="Close"><X size={18} /></button>
             </div>
 
             {storyCards.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '30px', color: '#667eea' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '8px' }}><BookOpen size={48} /></div>
+              <div style={{ textAlign: 'center', padding: '24px 12px', color: '#667eea' }}>
+                <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><BookOpen size={44} /></div>
                 <p style={{ fontWeight: '700', color: '#1F2937' }}>မေမေ့ပုံပြင်များ မရှိသေးပါ</p>
-                <p style={{ fontSize: '0.82rem', color: '#9CA3AF' }}>မိဘထိန်းချုပ်ခန်းမှ ၁ မိနစ် ပုံပြင်များ အသံသွင်း၍ ထည့်သွင်းနိုင်ပါသည်</p>
+                <p style={{ fontSize: '0.82rem', color: '#6B7280', marginTop: '4px' }}>မိဘထိန်းချုပ်ခန်းမှ ၁ မိနစ် ပုံပြင်များ အသံသွင်း၍ ထည့်သွင်းနိုင်ပါသည်</p>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '380px', overflowY: 'auto' }}>
+              <div className="stories-list">
                 {storyCards.map((story) => (
                   <button
                     key={story.id}
@@ -588,23 +597,18 @@ export function App() {
                       setPlayingStoryId(story.id || null);
                       speakText(story.burmese, story.audio_url);
                     }}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px',
-                      borderRadius: '16px', border: playingStoryId === story.id ? '2px solid #667eea' : '2px solid rgba(102, 126, 234, 0.12)',
-                      background: playingStoryId === story.id ? '#F5F3FF' : '#FFFFFF', cursor: 'pointer', textAlign: 'left',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.06)', transition: 'all 0.2s'
-                    }}
+                    className={`story-card-btn ${playingStoryId === story.id ? 'playing' : ''}`}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <div style={{ fontSize: '2rem' }}><BookOpen size={28} /></div>
-                      <div>
-                        <div style={{ fontSize: '1rem', fontWeight: 800, color: '#1F2937' }}>{story.burmese}</div>
-                        <div style={{ fontSize: '0.78rem', color: '#667eea' }}>{story.englishMeaning}</div>
+                    <div className="story-card-info">
+                      <div className="story-card-icon"><BookOpen size={24} /></div>
+                      <div className="story-card-meta">
+                        <div className="story-card-title">{story.burmese}</div>
+                        <div className="story-card-subtitle">{story.englishMeaning}</div>
                       </div>
                     </div>
 
-                    <div style={{ width: '40px', height: '40px', background: 'rgba(102, 126, 234, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#667eea' }}>
-                      <Play size={20} fill="#667eea" />
+                    <div className="story-play-badge">
+                      <Play size={18} fill="#667eea" />
                     </div>
                   </button>
                 ))}
@@ -613,7 +617,7 @@ export function App() {
 
             <button
               onClick={() => setShowStoriesModal(false)}
-              style={{ marginTop: '20px', width: '100%', padding: '12px', borderRadius: '14px', background: '#F5F3FF', color: '#667eea', border: '2px solid rgba(102, 126, 234, 0.15)', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem' }}
+              style={{ marginTop: '16px', width: '100%', padding: '12px', borderRadius: '14px', background: '#F5F3FF', color: '#667eea', border: '2px solid rgba(102, 126, 234, 0.15)', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem' }}
             >
               ပိတ်မည်
             </button>
@@ -624,13 +628,16 @@ export function App() {
       {/* Top Header Bar */}
       <header className="app-header">
         <div className="app-title-area">
-          <button
-            className="hamburger-btn"
-            onClick={() => setShowDrawer(true)}
-            aria-label="Open menu"
-          >
-            <Menu size={22} />
-          </button>
+          <div className="app-brand-group">
+            <button
+              className="hamburger-btn"
+              onClick={() => setShowDrawer(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
+            <span className="app-mobile-brand">ပြောပါ</span>
+          </div>
           <AuraAACSensor onEmotionChange={(emotion) => {
             setDetectedEmotion(emotion);
             logEmotion(emotion).catch(() => {});
@@ -644,14 +651,14 @@ export function App() {
 
         {/* Step Navigation Pills */}
         {!isSentenceFinished && (
-          <div className="step-indicator" style={{ marginLeft: 'auto' }}>
+          <div className="step-indicator">
             <button 
               className={`step-pill ${currentStep === 1 ? 'active' : ''}`}
               onClick={() => setCurrentStep(1)}
             >
               ၁။ ဘယ်သူလဲဟင်
             </button>
-              <span style={{ color: '#9CA3AF', fontSize: '0.8rem' }}>&#8594;</span>
+            <span className="step-arrow" aria-hidden="true">&#8594;</span>
             <button 
               className={`step-pill ${currentStep === 2 ? 'active' : ''}`}
               onClick={() => { if (selectedCards.length >= 1) setCurrentStep(2); }}
@@ -659,7 +666,7 @@ export function App() {
             >
               ၂။ ဘာလေးလဲ
             </button>
-              <span style={{ color: '#9CA3AF', fontSize: '0.8rem' }}>&#8594;</span>
+            <span className="step-arrow" aria-hidden="true">&#8594;</span>
             <button 
               className={`step-pill ${currentStep === 3 ? 'active' : ''}`}
               onClick={() => { if (selectedCards.length >= 2) setCurrentStep(3); }}
@@ -703,10 +710,9 @@ export function App() {
               <Trash2 size={20} color="#EF4444" />
             </button>
             <button 
-              className="btn btn-primary" 
+              className="btn btn-primary btn-speak" 
               onClick={handleSpeakSentence} 
               disabled={selectedCards.length === 0 || isSpeaking}
-              style={{ minWidth: '100px', position: 'relative' }}
             >
               {isSpeaking ? (
                 <>
@@ -725,7 +731,7 @@ export function App() {
       </div>
 
       {/* Main Content Viewport */}
-      <main className="main-content">
+      <main className="main-content" ref={mainContentRef}>
 
         {/* COMPLETE SENTENCE SCREEN VIEW WITH HORIZONTAL CARDS */}
         {isSentenceFinished ? (
@@ -746,7 +752,7 @@ export function App() {
 
 
             <div className="complete-actions">
-              <button className="btn btn-primary" style={{ padding: '12px 28px', fontSize: '1.15rem' }} onClick={handleSpeakSentence}>
+              <button className="btn btn-primary btn-repeat-sentence" onClick={handleSpeakSentence}>
                 <Volume2 size={22} />
                 <span>ပြန်ပြောမယ်</span>
               </button>
@@ -785,12 +791,11 @@ export function App() {
                   <div className="card-grid">
                     {/* Mom's Bedtime Stories Folder Card */}
                     <button 
-                      className="aac-card category-shortcut" 
-                      style={{ background: 'rgba(250, 204, 21, 0.12)', border: '1.5px solid rgba(250, 204, 21, 0.3)' }}
+                      className="aac-card category-shortcut stories-folder-card" 
                       onClick={() => setShowStoriesModal(true)}
                     >
-                      <div className="card-emoji"><BookOpen size={28} /></div>
-                      <div className="card-text" style={{ color: '#facc15', fontWeight: 800 }}>မေမေ့ပုံပြင်များ</div>
+                      <div className="card-emoji"><BookOpen size={28} color="#92400E" /></div>
+                      <div className="card-text stories-folder-text">မေမေ့ပုံပြင်များ</div>
                     </button>
 
                     {iconsLoading && activeShortcuts.length === 0 ? (

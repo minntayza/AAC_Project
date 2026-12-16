@@ -5,6 +5,8 @@
 .loading-screen {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -381,15 +383,24 @@
 
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
-  .load-logo-text { font-size: 2.5rem; }
+  .load-logo-text { font-size: 2.4rem; letter-spacing: 4px; }
   .load-logo-icon { width: 130px; height: 130px; }
   .load-logo-img { width: 130px; height: 130px; }
   .load-bar-track { width: 220px; }
-  .load-illust-1 { width: 60px; }
-  .load-illust-2 { width: 45px; }
-  .load-illust-3 { width: 42px; }
-  .load-illust-4 { width: 50px; }
-  .load-illust-5 { width: 38px; }
-  .load-center { margin-top: -2vh; }
+  .load-illust-1 { width: 56px; top: 8%; left: 6%; }
+  .load-illust-2 { width: 42px; top: 12%; right: 8%; }
+  .load-illust-3 { width: 40px; bottom: 14%; left: 8%; }
+  .load-illust-4 { width: 48px; bottom: 10%; right: 6%; }
+  .load-illust-5 { width: 34px; left: 3%; }
+  .load-center { margin-top: -2vh; padding: 0 20px; }
   .sound-ring { border-width: 1.5px; }
+}
+
+@media (max-width: 480px) {
+  .load-logo-text { font-size: 2rem; letter-spacing: 3px; }
+  .load-logo-sub { font-size: 0.75rem; letter-spacing: 2px; }
+  .load-logo-icon { width: 112px; height: 112px; }
+  .load-logo-img { width: 112px; height: 112px; }
+  .load-bar-track { width: min(210px, 72vw); height: 10px; }
+  .load-illust-5 { display: none; }
 }

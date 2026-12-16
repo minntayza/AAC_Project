@@ -146,81 +146,73 @@ export default function AuraAACSensor({ onEmotionChange }: AuraAACSensorProps) {
   const dotColor = !isSensing ? '#d1d5db' : !hasFace ? '#ef4444' : '#10b981';
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flex: 1,
-        height: '100%',
-        gap: '16px',
-        padding: '0 12px',
-        background: 'transparent',
-        fontFamily: 'sans-serif',
-        boxSizing: 'border-box',
-      }}
-    >
-      <video ref={videoRef} autoPlay muted playsInline width={320} height={240} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', zIndex: -10 }} />
+    <div className="aura-sensor">
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        width={320}
+        height={240}
+        className="aura-sensor-video"
+      />
 
       {/* Status */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '80px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, background: dotColor, transition: 'background 0.3s ease' }} />
-          <span style={{ fontSize: '11px', color: ui.textColor, fontWeight: 600, whiteSpace: 'nowrap' }}>
-            {!isReady ? 'Loading...' : !isSensing ? 'Off' : !hasFace ? 'No face' : ui.text}
-          </span>
-        </div>
+      <div
+        className="aura-sensor-status"
+        style={{ background: ui.pillBg }}
+      >
+        <span
+          className="aura-sensor-dot"
+          style={{ background: dotColor }}
+        />
+        <span
+          className="aura-sensor-status-text"
+          style={{ color: ui.textColor }}
+        >
+          {!isReady ? 'Loading...' : !isSensing ? 'Off' : !hasFace ? 'No face' : ui.text}
+        </span>
       </div>
 
-      <div style={{ width: '1px', height: '24px', background: 'rgba(0,0,0,0.1)' }} />
+      <div className="aura-sensor-divider" />
 
       {/* Emotion state indicators */}
-      <div style={{ display: 'flex', gap: '4px' }}>
+      <div className="aura-sensor-states">
         {(['neutral', 'distressed', 'happy'] as EmotionState[]).map((state) => (
           <div
             key={state}
-            style={{
-              fontSize: '10px',
-              padding: '3px 6px',
-              textTransform: 'capitalize',
-              borderRadius: '6px',
-              opacity: currentEmotion === state ? 1 : 0.4,
-              fontWeight: currentEmotion === state ? 600 : 400,
-              background: currentEmotion === state ? 'rgba(0,0,0,0.05)' : 'transparent',
-              color: currentEmotion === state ? '#1f2937' : '#6b7280',
-              transition: 'all 0.3s ease',
-              userSelect: 'none',
-            }}
+            className={`aura-sensor-state-pill ${currentEmotion === state ? 'active' : ''}`}
           >
             {state}
           </div>
         ))}
       </div>
 
-      <div style={{ width: '1px', height: '24px', background: 'rgba(0,0,0,0.1)' }} />
+      <div className="aura-sensor-divider" />
 
       {/* Live probability bars */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '70px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '8px', color: '#6b7280', width: '18px' }}>HAP</span>
-          <div style={{ flex: 1, height: '4px', background: 'rgba(0,0,0,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+      <div className="aura-sensor-bars">
+        <div className="aura-sensor-bar-row">
+          <span className="aura-sensor-bar-label">HAP</span>
+          <div className="aura-sensor-bar-track">
             <div style={{ height: '100%', background: '#10b981', width: `${liveProbs.happy}%`, transition: 'width 0.3s ease' }} />
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '8px', color: '#6b7280', width: '18px' }}>SAF</span>
-          <div style={{ flex: 1, height: '4px', background: 'rgba(0,0,0,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+        <div className="aura-sensor-bar-row">
+          <span className="aura-sensor-bar-label">SAF</span>
+          <div className="aura-sensor-bar-track">
             <div style={{ height: '100%', background: '#ef4444', width: `${liveProbs.distressed}%`, transition: 'width 0.3s ease' }} />
           </div>
         </div>
       </div>
 
-      <div style={{ width: '1px', height: '24px', background: 'rgba(0,0,0,0.1)' }} />
+      <div className="aura-sensor-divider" />
 
       {/* Dynamic emotion tiles */}
-      <div style={{ display: 'flex', gap: '6px' }}>
+      <div className="aura-sensor-tiles">
         {ui.tiles.map((tile, idx) => (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '4px', background: ui.pillBg, borderRadius: '6px', padding: '4px 8px' }}>
-            <span style={{ fontSize: '10px', color: ui.textColor, fontWeight: 500, whiteSpace: 'nowrap' }}>{tile.label}</span>
+          <div key={idx} className="aura-sensor-tile" style={{ background: ui.pillBg }}>
+            <span className="aura-sensor-tile-text" style={{ color: ui.textColor }}>{tile.label}</span>
           </div>
         ))}
       </div>
