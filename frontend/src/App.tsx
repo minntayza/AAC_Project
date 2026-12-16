@@ -19,7 +19,7 @@ const toBurmeseDigits = (num: number): string => {
 };
 
 export function App() {
-  const [selectedCards, setSelectedCards] = useState<(AACCard & { audioUrl?: string })[]>([]);
+  const [selectedCards, setSelectedCards] = useState<(AACCard & { audioUrl?: string; category_id?: string })[]>([]);
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [screen3Category, setScreen3Category] = useState<Screen3Category>('food_drinks');
   const [isSentenceFinished, setIsSentenceFinished] = useState(false);
@@ -180,12 +180,13 @@ export function App() {
   const [mathError, setMathError] = useState('');
 
   // Helper to map custom DB card to AACCard
-  const mapCustomToAAC = (c: CustomCardData): AACCard & { audioUrl?: string; image_url?: string; card_type?: string; is_admin?: boolean } => ({
+  const mapCustomToAAC = (c: CustomCardData): AACCard & { audioUrl?: string; image_url?: string; card_type?: string; is_admin?: boolean; category_id?: string } => ({
     id: c.id || `custom_${Math.random()}`,
     burmese: c.burmese,
     englishMeaning: c.englishMeaning || c.burmese,
     emoji: c.emoji || (c.image_url ? '📷' : '⭐'),
-    category: (c.category as any) || 'object',
+    category: CATEGORY_ROLE[c.category] || (c.category as any) || 'object',
+    category_id: c.category,
     audioUrl: c.audio_url,
     image_url: c.image_url,
     card_type: c.card_type,
@@ -339,25 +340,22 @@ export function App() {
       const isEat = cardId === 'v1' || cardId === 'eat' || eng.includes('eat') || bur.includes('စား');
       const isDrink = cardId === 'v2' || cardId === 'drink' || eng.includes('drink') || bur.includes('သောက်');
       const isGo = cardId === 'v10' || cardId === 'go' || eng.includes('go') || bur.includes('သွား');
-      const isHurt = cardId === 'v9' || cardId === 'm9' || eng.includes('hurt') || bur.includes('နာ');
-      const isFeel = cardId === 'm3' || cardId === 'm4' || cardId === 'v3' || cardId === 'v4' || eng.includes('feel') || bur.includes('ခံစား');
-      const isWantNeed = cardId === 'm1' || cardId === 'm2' || eng.includes('want') || eng.includes('need') || bur.includes('လိုချင်') || bur.includes('လိုတယ်');
 
-      const isVerbType = sub === 'verb' || sub === 'modal' || isEat || isDrink || isGo || isHurt || isFeel || isWantNeed;
-      void isVerbType;
-      const isActionType = sub === 'activity' || 
-                           (sub as string) === 'action' || 
-                           (card.category as string) === 'action' || 
-                           cardId.startsWith('a') || 
-                           cardId.startsWith('act') || 
-                           ['badmintor','bath','bicycle','football','play','read','run','sleep','swim','act1','act2','act3','act4','act5','act6','act7'].includes(cardId);
+      const isActionType = sub === 'activity' ||
+                           (sub as string) === 'action' ||
+                           (card.category as string) === 'action' ||
+                           card.category_id === 'actions' ||
+                           cardId.startsWith('act') ||
+                           ['badminton', 'bath', 'bicycle', 'football', 'play', 'read', 'run', 'sleep', 'swim'].includes(cardId);
 
-      if (isActionType && !isEat && !isDrink && !isGo) {
-        // Actions: Finish sentence immediately & route to final page!
+      const isFeelingType = card.category === 'feeling' || card.category_id === 'feelings';
+
+      if ((isActionType || isFeelingType) && !isEat && !isDrink && !isGo) {
+        // Actions & Feelings already form complete Burmese predicates → finish sentence immediately
         logSentenceToSupabase(newSelected);
         setIsSentenceFinished(true);
       } else {
-        // Object/feeling/etc. → advance to Step 3 (verbs)
+        // Food / Drink / Location → advance to Step 3 (contextual verbs)
         setCurrentStep(3);
       }
     } else if (currentStep === 3) {
@@ -412,6 +410,57 @@ export function App() {
     ...apiByRole('action'),
     ...customCards.filter(c => (c.category === 'action' || (c as any).subCategory === 'activity') && c.card_type !== 'story_1min').map(mapCustomToAAC)
   ]);
+
+  // Context-aware Step 3 verb filtering based on the Step 2 card selected
+  const step2Card = selectedCards[1];
+  const contextualVerbs = (() => {
+    if (!step2Card) return activeVerbs;
+
+    const rawCat = (step2Card.category_id || '').toLowerCase();
+    const role = step2Card.category;
+    const id = (step2Card.id || '').toLowerCase();
+    const eng = (step2Card.englishMeaning || '').toLowerCase();
+    const bur = (step2Card.burmese || '').trim();
+
+    const isEatVerb = (v: AACCard) => {
+      const vid = (v.id || '').toLowerCase();
+      const ven = (v.englishMeaning || '').toLowerCase();
+      return vid === 'eat' || vid === 'v1' || ven === 'eat' || (v.burmese || '').includes('စား');
+    };
+    const isDrinkVerb = (v: AACCard) => {
+      const vid = (v.id || '').toLowerCase();
+      const ven = (v.englishMeaning || '').toLowerCase();
+      return vid === 'drink' || vid === 'v2' || ven === 'drink' || (v.burmese || '').includes('သောက်');
+    };
+    const isGoVerb = (v: AACCard) => {
+      const vid = (v.id || '').toLowerCase();
+      const ven = (v.englishMeaning || '').toLowerCase();
+      return vid === 'go' || vid === 'v10' || ven === 'go' || (v.burmese || '').includes('သွား');
+    };
+
+    const isDrinkItem =
+      rawCat === 'drinks' ||
+      rawCat === 'drink' ||
+      (rawCat !== 'food' && (
+        ['water', 'milk', 'juice', 'tea', 'coffee', 'soda', 'cocoa', 'smoothie'].some(k => id.includes(k) || eng.includes(k)) ||
+        bur === 'ရေ' ||
+        ['နွားနို့', 'အချိုရည်', 'ဖျော်ရည်', 'ကော်ဖီ', 'လက်ဖက်ရည်', 'နို့'].some(k => bur.includes(k))
+      ));
+
+    const isFoodItem = !isDrinkItem && (rawCat === 'food' || role === 'object');
+    const isPlaceItem = rawCat === 'places' || rawCat === 'location' || role === 'location';
+
+    let matched: typeof activeVerbs = [];
+    if (isDrinkItem) {
+      matched = activeVerbs.filter(isDrinkVerb);
+    } else if (isFoodItem) {
+      matched = activeVerbs.filter(isEatVerb);
+    } else if (isPlaceItem) {
+      matched = activeVerbs.filter(isGoVerb);
+    }
+
+    return matched.length > 0 ? matched : activeVerbs;
+  })();
 
   // Background TTS prefetching: warm Step 1 immediately on load, then Step 2 & 3 softly
   useEffect(() => {
@@ -907,7 +956,7 @@ export function App() {
                 </div>
                 {iconsLoading ? <SkeletonGrid /> : (
                 <div className="card-grid">
-                  {activeVerbs.map(card => renderCardButton(card, () => handleCardClick(card)))}
+                  {contextualVerbs.map(card => renderCardButton(card, () => handleCardClick(card)))}
                 </div>)}
               </div>
             )}

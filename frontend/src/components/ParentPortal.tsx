@@ -609,7 +609,8 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                   >
                     <option value="subject">Subject (လူများ / အကောင်များ)</option>
                     <option value="verb">Verb (လုပ်ဆောင်ချက် / ကြိယာ)</option>
-                    <option value="object">Object (မုန့် / အရာဝတ္ထုများ)</option>
+                    <option value="object">Food / Snacks (အစားအစာ / မုန့်)</option>
+                    <option value="drinks">Drinks (သောက်စရာများ)</option>
                     <option value="location">Location (နေရာများ)</option>
                     <option value="feeling">Feeling (ခံစားချက်များ)</option>
                     <option value="shortcut">အတိုကောက် / အရေးပေါ် (Shortcut / Emergency)</option>
@@ -661,7 +662,8 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ user, onExit, onLogo
                 >
                   <option value="subject">လူများ / အကောင်များ (Subject / People)</option>
                   <option value="verb">လုပ်ဆောင်ချက် / ကြိယာ (Action / Verb)</option>
-                  <option value="object">မုန့် / အရာဝတ္ထုများ (Snacks & Objects)</option>
+                  <option value="object">အစားအစာ / မုန့် (Food & Snacks)</option>
+                  <option value="drinks">သောက်စရာများ (Drinks)</option>
                   <option value="location">နေရာများ (Places / Locations)</option>
                   <option value="feeling">ခံစားချက်များ (Feelings)</option>
                   <option value="body_part">ခန္ဓာကိုယ် (Body Parts)</option>
