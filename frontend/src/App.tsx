@@ -339,13 +339,7 @@ export function App() {
       setCurrentStep(2);
     } else if (currentStep === 2) {
       const cardId = (card.id || '').toLowerCase();
-      const eng = (card.englishMeaning || '').toLowerCase();
-      const bur = card.burmese || '';
       const sub = card.subCategory;
-
-      const isEat = cardId === 'v1' || cardId === 'eat' || eng.includes('eat') || bur.includes('စား');
-      const isDrink = cardId === 'v2' || cardId === 'drink' || eng.includes('drink') || bur.includes('သောက်');
-      const isGo = cardId === 'v10' || cardId === 'go' || eng.includes('go') || bur.includes('သွား');
 
       const isActionType = sub === 'activity' ||
                            (sub as string) === 'action' ||
@@ -356,7 +350,7 @@ export function App() {
 
       const isFeelingType = card.category === 'feeling' || card.category_id === 'feelings';
 
-      if ((isActionType || isFeelingType) && !isEat && !isDrink && !isGo) {
+      if (isActionType || isFeelingType) {
         // Actions & Feelings already form complete Burmese predicates → finish sentence immediately
         logSentenceToSupabase(newSelected);
         setIsSentenceFinished(true);
@@ -431,7 +425,8 @@ export function App() {
     const isEatVerb = (v: AACCard) => {
       const vid = (v.id || '').toLowerCase();
       const ven = (v.englishMeaning || '').toLowerCase();
-      return vid === 'eat' || vid === 'v1' || ven === 'eat' || (v.burmese || '').includes('စား');
+      const vbur = v.burmese || '';
+      return vid === 'eat' || vid === 'v1' || ven === 'eat' || (vbur.includes('စား') && !vbur.includes('ကစား'));
     };
     const isDrinkVerb = (v: AACCard) => {
       const vid = (v.id || '').toLowerCase();
