@@ -712,7 +712,7 @@ export function App() {
             >
               <Menu size={22} />
             </button>
-            <span className="app-mobile-brand">ပြောပါ</span>
+            <span className="app-mobile-brand">Athan</span>
           </div>
           <AuraAACSensor onEmotionChange={(emotion) => {
             setDetectedEmotion(emotion);
