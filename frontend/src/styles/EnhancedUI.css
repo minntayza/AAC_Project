@@ -36,6 +36,9 @@
   
   --color-location: linear-gradient(135deg, #FDBA74, #FB923C);
   --color-location-hover: linear-gradient(135deg, #FCAA6D, #FA8135);
+
+  --color-action: linear-gradient(135deg, #A7F3D0, #34D399);
+  --color-action-hover: linear-gradient(135deg, #6EE7B7, #10B981);
 }
 
 /* Enhanced AAC Card with Fun Animations */
@@ -140,6 +143,10 @@
   background: var(--color-location);
 }
 
+.aac-card.category-action {
+  background: var(--color-action);
+}
+
 /* Hover lift/scale ONLY on desktop pointer devices (prevents overlap in tight mobile grids) */
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .aac-card.category-subject:hover {
@@ -200,6 +207,12 @@
     background: var(--color-location-hover);
     transform: translateY(-6px) scale(1.04);
     box-shadow: 0 12px 32px rgba(253, 186, 116, 0.3);
+  }
+
+  .aac-card.category-action:hover {
+    background: var(--color-action-hover);
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(52, 211, 153, 0.3);
   }
 
   .aac-card:hover .card-emoji {
@@ -341,8 +354,7 @@
   align-items: center;
   gap: 8px;
   animation: popInChip 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-  border: 2px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.12);
 }
 
 @keyframes popInChip {

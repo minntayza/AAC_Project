@@ -375,11 +375,11 @@ body::before {
   align-items: center;
   gap: 6px;
   animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border: 2px solid rgba(102, 126, 234, 0.15);
+  box-shadow: 0 3px 10px rgba(102, 126, 234, 0.1);
+  border: 2px solid rgba(102, 126, 234, 0.25);
   line-height: 1;
-  background: #0f172a;
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #F5F3FF, #EDE9FE);
+  color: #1E293B;
 }
 
 .chip-emoji {
@@ -506,11 +506,11 @@ body::before {
   text-align: center;
   animation: popIn 0.3s ease-out;
   padding: 24px 16px;
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
   color: #FFFFFF;
   border-radius: 24px;
   border: 2px solid rgba(102, 126, 234, 0.15);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.18);
   margin-top: 10px;
   backdrop-filter: blur(8px);
 }
@@ -920,9 +920,9 @@ body::before {
 .category-pill {
   padding: 16px 14px;
   border-radius: 18px;
-  border: 2px solid rgba(102, 126, 234, 0.15);
-  background-color: #0f172a;
-  color: #FFF9E6;
+  border: 2px solid rgba(102, 126, 234, 0.22);
+  background: linear-gradient(135deg, #FFFFFF, #F5F3FF);
+  color: #4338CA;
   font-size: 0.9rem;
   font-weight: 800;
   font-family: inherit;
@@ -936,7 +936,7 @@ body::before {
   min-width: 105px;
   max-width: 130px;
   min-height: 100px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.08);
   transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
   user-select: none;
   backdrop-filter: blur(4px);
@@ -953,17 +953,20 @@ body::before {
   word-break: break-word;
 }
 
-.category-pill:hover {
-  border-color: rgba(102, 126, 234, 0.3);
-  background-color: #1a2744;
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .category-pill:hover {
+    border-color: rgba(102, 126, 234, 0.45);
+    background: linear-gradient(135deg, #F5F3FF, #EDE9FE);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.16);
+  }
 }
 
 .category-pill.active {
-  background-color: #667eea;
+  background: linear-gradient(135deg, #667eea, #764ba2);
   color: #FFFFFF;
-  border-color: #764ba2;
-  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.35);
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(102, 126, 234, 0.34);
   transform: translateY(-2px);
 }
 
@@ -978,7 +981,7 @@ body::before {
 
 /* AAC Card Component - Enlarged Touch Target for Kids */
 .aac-card {
-  border: 2px solid rgba(102, 126, 234, 0.12);
+  border: 2px solid rgba(102, 126, 234, 0.15);
   border-radius: 24px;
   padding: 14px 8px;
   display: flex;
@@ -994,8 +997,8 @@ body::before {
   position: relative;
   overflow: hidden;
   width: 100%;
-  background-color: #0f172a;
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #FFFFFF, #F5F3FF);
+  color: #1E293B;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1038,140 +1041,102 @@ body::before {
   font-weight: 800;
   font-family: 'Padauk', sans-serif;
   text-align: center;
-  color: #FFFFFF;
+  color: #1E293B;
   line-height: 1.25;
 }
 
-/* Category & Subcategory Colors Applied - Creamy White */
+/* Category & Subcategory Pastel Colors — Harmonized with Creamy White Theme & Cards */
 .aac-card.category-subject,
 .selected-card-chip.category-subject {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #FEF9C3, #FDE68A);
   border-color: #F59E0B;
+  color: #78350F;
 }
 
-.aac-card.category-subject:hover {
-  background-color: #1a2744;
-}
-
-/* Requirement 3: Subcategory color styling for Step 2 Cards */
 .aac-card.sub-verb,
 .selected-card-chip.sub-verb {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
   border-color: #3B82F6;
-  color: #FFFFFF;
-}
-.aac-card.sub-verb:hover {
-  background-color: #1a2744;
+  color: #1E3A8A;
 }
 
 .aac-card.sub-activity,
-.selected-card-chip.sub-activity {
-  background-color: #0f172a;
-  border-color: #14B8A6;
-  color: #FFFFFF;
-}
-.aac-card.sub-activity:hover {
-  background-color: #1a2744;
+.selected-card-chip.sub-activity,
+.aac-card.category-action,
+.selected-card-chip.category-action {
+  background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+  border-color: #22C55E;
+  color: #14532D;
 }
 
 .aac-card.sub-modal,
 .selected-card-chip.sub-modal {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #FFEDD5, #FED7AA);
   border-color: #F97316;
-  color: #FFFFFF;
-}
-.aac-card.sub-modal:hover {
-  background-color: #1a2744;
+  color: #7C2D12;
 }
 
 .aac-card.category-verb,
 .selected-card-chip.category-verb {
-  background-color: #0f172a;
-  border-color: #4ADE80;
-}
-
-.aac-card.category-verb:hover {
-  background-color: #1a2744;
+  background: linear-gradient(135deg, #CCFBF1, #99F6E4);
+  border-color: #14B8A6;
+  color: #115E59;
 }
 
 .aac-card.category-object,
 .selected-card-chip.category-object {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #E0F2FE, #FCE7F3);
   border-color: #60A5FA;
-}
-
-.aac-card.category-object:hover {
-  background-color: #1a2744;
+  color: #1E3A8A;
 }
 
 .aac-card.category-body_part,
 .selected-card-chip.category-body_part {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #FCE7F3, #FBCFE8);
   border-color: #F472B6;
-}
-
-.aac-card.category-body_part:hover {
-  background-color: #1a2744;
+  color: #831843;
 }
 
 .aac-card.category-feeling,
 .selected-card-chip.category-feeling {
-  background-color: #0f172a;
-  border-color: #FB923C;
-}
-
-.aac-card.category-feeling:hover {
-  background-color: #1a2744;
+  background: linear-gradient(135deg, #FFE4E6, #FBCFE8);
+  border-color: #F472B6;
+  color: #831843;
 }
 
 .aac-card.category-shortcut,
 .selected-card-chip.category-shortcut {
-  background-color: #0f172a;
-  border-color: #818CF8;
-}
-
-.aac-card.category-shortcut:hover {
-  background-color: #1a2744;
+  background: linear-gradient(135deg, #EDE9FE, #DDD6FE);
+  border-color: #8B5CF6;
+  color: #4C1D95;
 }
 
 .aac-card.category-emergency,
 .selected-card-chip.category-emergency {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #FFE4E6, #FECDD3);
   border-color: #FB7185;
-}
-
-.aac-card.category-emergency:hover {
-  background-color: #1a2744;
+  color: #881337;
 }
 
 .aac-card.category-number,
 .selected-card-chip.category-number {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #CCFBF1, #A5F3FC);
   border-color: #2DD4BF;
-}
-
-.aac-card.category-number:hover {
-  background-color: #1a2744;
+  color: #115E59;
 }
 
 .aac-card.category-direction,
 .selected-card-chip.category-direction {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #F3E8FF, #E9D5FF);
   border-color: #C084FC;
-}
-
-.aac-card.category-direction:hover {
-  background-color: #1a2744;
+  color: #581C87;
 }
 
 .aac-card.category-location,
 .selected-card-chip.category-location {
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #FFEDD5, #FED7AA);
   border-color: #FB923C;
-}
-
-.aac-card.category-location:hover {
-  background-color: #1a2744;
+  color: #7C2D12;
 }
 
 /* Requirement 1: Admin DB Cards (No text description, original aspect ratio image with matching category background fill) */
